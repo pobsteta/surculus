@@ -505,11 +505,11 @@ rien.
 > 2. **Un état d'aller sans contrôle** dans `controles` est antérieur à tout état saisi dans la tournée (option B) ; `controles` reste « retour » seulement. Le code ne dépend plus de l'ordre de lecture.
 > 3. **L'`uuid` d'un état d'aller est opaque** (option A) : sommieR le dérive d'un md5, Surculus n'en contrôle ni la version ni l'ordre.
 >
-> sommieR n'a rien à changer : réponse dans `pilotage/briefs/vers-sommier/2026-12-01-plants-aller-reponse.md`.
+> Aucun code à changer côté sommieR, un commentaire à corriger (`R/registre6.R:176-181`) : réponse dans `pilotage/briefs/vers-sommier/2026-12-01-plants-aller-reponse.md`.
 >
 > Limites dites franchement :
 > - La règle de l'état d'aller le plus ancien est une **garde** : elle ne change le résultat que pour un contrôle de tournée sans `visite_le`. Elle n'a pas été éprouvée sur un vrai fichier de sommieR (Pascal, 2026-12-01 : la garde suffit pour l'instant).
-> - Une tournée rendue avant cette mission, puis réexportée, garde `methode_pointage` vide, sans avertissement : la valeur n'est pas reconstituée après coup.
+> - Une tournée rendue avant cette mission, puis réexportée, garde `methode_pointage` vide, sans avertissement : la valeur n'est pas reconstituée après coup (décision de Pascal, 2026-12-01).
 
 En aller, la tournée 0.31.1 ne porte ni le contour des plantations à constater, ni leur
 nombre de plants, leurs lignes, leur date de réception ou leurs cloisonnements

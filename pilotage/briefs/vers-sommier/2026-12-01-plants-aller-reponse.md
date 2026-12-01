@@ -1,4 +1,4 @@
-# Brief `surculus` → `sommieR` — réponse sur les plants écrits à l'aller : sommieR n'a rien à changer
+# Brief `surculus` → `sommieR` — réponse sur les plants écrits à l'aller : aucun code à changer côté sommieR, un commentaire à corriger
 
 > **Statut** : réponse, 2026-12-01 · **Émis par** : session `surculus`, sur les décisions de Pascal du 2026-12-01 ·
 > **Répond à** : `sommieR/specs/brief-surculus-plants-aller.md` (mission 079 de sommieR, issue surculus#185) ·
