@@ -60,7 +60,12 @@ data class PlacetteInstallee(
 )
 
 /** Un plant pointé et le numéro qu'il porte dans sa placette (le numéro n'est pas dans [Plant], voir `NumerosPlacette`). */
-data class PlantNumerote(val plant: Plant, val numero: Int) {
+data class PlantNumerote(
+    val plant: Plant,
+    val numero: Int,
+    /** `plants.methode_pointage` ([CodesMethodePointage]) ; `null` si la source de l'azimut n'est pas connue. */
+    val methodePointage: String? = null,
+) {
     init { require(numero >= 1) { "Numéro de plant $numero : 1 au moins" } }
 }
 

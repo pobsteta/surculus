@@ -42,11 +42,15 @@ object ContexteDeTournee {
     /**
      * Plants du passage précédent par placette, avec leur dernier état (le contrôle le plus récent d'après `visite_le`,
      * texte ISO 8601 : l'ordre des textes est celui des instants). Un état illisible est ignoré, jamais corrigé.
+     *
+     * Un état dont le `controle_uuid` ne mène à aucune ligne de `controles` est un état d'aller de sommieR : il est
+     * **antérieur à tout état saisi dans la tournée**, quel que soit l'ordre des lignes (décision de Pascal du 2026-12-01,
+     * mission 134 ; spec, couche `etats_plants`). Entre deux états d'aller d'un même plant, le premier lu est gardé.
      */
     fun plantsAnterieurs(t: Tournee): Map<UuidPlacette, List<PlantAnterieur>> {
         val visiteDe = t.controles.associate { it.uuid to it.visiteLe.orEmpty() }
         val dernierEtat = t.etats.groupBy { it.plantUuid }
-            .mapValues { (_, l) -> l.maxByOrNull { visiteDe[it.controleUuid].orEmpty() } }
+            .mapValues { (_, l) -> l.maxWithOrNull(compareBy<EtatLu, String?>(nullsFirst<String>()) { visiteDe[it.controleUuid] }) }
         return t.plants.groupBy { UuidPlacette(it.placetteUuid) }.mapValues { (_, plants) ->
             plants.map { p ->
                 val e = dernierEtat[p.uuid]

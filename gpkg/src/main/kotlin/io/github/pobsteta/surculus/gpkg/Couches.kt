@@ -77,6 +77,16 @@ object Couches {
         UniteAzimut.entries.map { CodesUniteAzimut.code(it) },
         "Unité de la boussole : degrés (deg) ou grades (gr).",
     )
+    /**
+     * Valeurs de `plants.methode_pointage`, **celles de sommieR** (`SOMMIER_METHODES_POINTAGE`, `R/registre6.R`) : Surculus
+     * n'en crée aucune (décision de Pascal du 2026-12-01, mission 134). Il n'écrit que [CodesMethodePointage.BOUSSOLE] et
+     * [CodesMethodePointage.SAISIE] ; `gnss_plant` et `construit` ne sont là que pour les lignes venues de l'aller.
+     */
+    val METHODE_POINTAGE = ContrainteEnum(
+        "methode_pointage",
+        listOf(CodesMethodePointage.BOUSSOLE, CodesMethodePointage.SAISIE, "gnss_plant", "construit"),
+        "Comment la position du plant a été obtenue (valeurs de sommieR).",
+    )
     val METHODE_CONSTAT = ContrainteEnum(
         "methode_constat",
         MethodeConstat.entries.map { it.code },
@@ -105,6 +115,11 @@ object Couches {
             Colonne("convergence_deg", "REAL", "Convergence", "Convergence des méridiens, en degrés."),
             Colonne("azimut_geo_deg", "REAL", "Azimut géographique", "Azimut géographique, en degrés."),
             Colonne("modele_geomagnetique", "TEXT", "Modèle géomagnétique", "Modèle de la déclinaison (WMM2025)."),
+            Colonne(
+                "methode_pointage", "TEXT", "Méthode de pointage",
+                "Comment la position du plant a été obtenue : relatif_boussole, relatif_saisie (écrits par Surculus), gnss_plant, construit (de sommieR).",
+                contrainte = METHODE_POINTAGE,
+            ),
         ),
     )
 
@@ -211,5 +226,21 @@ object Couches {
             }
         }
         return "CREATE TABLE \"${c.nom}\" (${colonnes.joinToString(", ")})"
+    }
+}
+
+/**
+ * Valeurs de `plants.methode_pointage` écrites par Surculus, déduites de `source_azimut` du journal (décision de Pascal du
+ * 2026-12-01, mission 134). Ce sont des valeurs de sommieR (`SOMMIER_METHODES_POINTAGE`), reprises telles quelles.
+ */
+object CodesMethodePointage {
+    const val BOUSSOLE = "relatif_boussole"
+    const val SAISIE = "relatif_saisie"
+
+    /** `source_azimut` (`boussole_telephone`, `saisie`) vers la méthode ; `null` si la source est inconnue : rien n'est inventé. */
+    fun depuisSourceAzimut(source: String?): String? = when (source) {
+        "boussole_telephone" -> BOUSSOLE
+        "saisie" -> SAISIE
+        else -> null
     }
 }
