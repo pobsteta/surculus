@@ -51,7 +51,7 @@
         "construit"
       ],
       "referentiel": null,
-      "note": "valeurs de SOMMIER_METHODES_POINTAGE (sommieR, R/registre6.R), version 0.31.1"
+      "note": "valeurs de SOMMIER_METHODES_POINTAGE (sommieR, R/registre6.R:186, main à dfac77e, mission 065 du 2026-11-25 ; absentes des releases publiées, dont 0.31.1 épinglée par la CI)"
     },
     {
       "couche": "constats_reprise",
