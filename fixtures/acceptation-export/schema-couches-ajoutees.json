@@ -87,6 +87,10 @@
         {
           "nom": "modele_geomagnetique",
           "classe": "TEXT"
+        },
+        {
+          "nom": "methode_pointage",
+          "classe": "TEXT"
         }
       ]
     },

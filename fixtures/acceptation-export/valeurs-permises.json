@@ -42,6 +42,17 @@
       "referentiel": null
     },
     {
+      "couche": "plants",
+      "colonne": "methode_pointage",
+      "valeurs": [
+        "relatif_boussole",
+        "relatif_saisie",
+        "gnss_plant",
+        "construit"
+      ],
+      "referentiel": null
+    },
+    {
       "couche": "constats_reprise",
       "colonne": "methode",
       "valeurs": [

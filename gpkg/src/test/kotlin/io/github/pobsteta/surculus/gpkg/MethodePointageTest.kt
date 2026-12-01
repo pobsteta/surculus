@@ -161,8 +161,11 @@ class MethodePointageTest {
         assertIs<SuiteSession.Fait>(s.terminer())
 
         val saisies = SaisiesDuJournal.construire(t, j.lignesCourantes()).saisies
-        assertEquals(listOf(1, 2), saisies.plants.map { it.numero })
-        assertEquals(listOf("relatif_boussole", "relatif_saisie"), saisies.plants.sortedBy { it.numero }.map { it.methodePointage })
+        // La numérotation suit la géométrie (azimut, distance), pas l'ordre de pointage : on ne suppose donc pas
+        // que le plant pointé en premier porte le numéro 1. Les saisies gardent l'ordre du journal.
+        assertEquals(setOf(1, 2), saisies.plants.map { it.numero }.toSet())
+        assertEquals(listOf("relatif_boussole", "relatif_saisie"), saisies.plants.map { it.methodePointage })
+        val attendu = saisies.plants.associate { it.numero to it.methodePointage }
 
         val zip = dossier.resolve("t.zip")
         assertIs<ResultatRendu.Rendue>(RenduTournee.rendre(d, j.lignesCourantes(), zip, "0.0.0", Instant.parse("2026-10-20T12:00:00Z"), essences))
@@ -171,7 +174,7 @@ class MethodePointageTest {
         val parNumero = Sqlite.ouvrir(sortie.resolve("travaux.gpkg"), lectureSeule = true).use { c ->
             c.lignes("SELECT numero, methode_pointage FROM plants ORDER BY numero").map { it.entier("numero") to it.texte("methode_pointage") }
         }
-        assertEquals(listOf(1 to "relatif_boussole", 2 to "relatif_saisie"), parNumero)
+        assertEquals(attendu.toList().sortedBy { it.first }, parNumero)
     }
 
     // ------------------------------------------------------------------ décision 2 : l'état d'aller est antérieur

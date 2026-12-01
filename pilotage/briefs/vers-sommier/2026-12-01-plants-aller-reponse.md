@@ -11,7 +11,8 @@
    `boussole_telephone`, `relatif_saisie` si c'est `saisie`. Les valeurs sont celles de sommieR
    (`SOMMIER_METHODES_POINTAGE`, `R/registre6.R`) ; Surculus n'en crée aucune, et n'écrit jamais `gnss_plant` ni
    `construit`. Une valeur d'aller déjà présente pour un plant venu de sommieR est **conservée telle quelle**. Si la
-   source de l'azimut est inconnue, la colonne reste vide (NULL), jamais devinée.
+   source de l'azimut est inconnue, la colonne reste vide (NULL), jamais devinée : c'est la décision de Pascal du 2026-12-01.
+   Une tournée rendue avant cette mission, puis réexportée, garde aussi la colonne vide, sans avertissement.
 2. **Écart 2, option B.** Un état d'aller dont le `controle_uuid` ne mène à aucune ligne de `controles` est **antérieur à
    tout état saisi dans la tournée**. La spec le dit (couche `etats_plants`) et le code le fait (`ContexteDeTournee`),
    au lieu de dépendre de l'ordre de lecture. La couche `controles` reste « retour » seulement.
@@ -23,7 +24,9 @@
 - **Il garde la colonne `methode_pointage`** à l'aller, avec ses quatre valeurs (la décision du 2026-11-26 tient).
 - **Il n'écrit pas `controles` à l'aller** : ni ligne par contrôle cité, ni `visite_le`.
 - **Il garde le md5** pour l'`uuid` des états d'aller : l'aller reste rejouable à l'identique.
-- **Rien à changer côté sommieR.** À sa lecture au retour, la colonne `methode_pointage` peut maintenant porter
+- **Un commentaire à corriger, pas de code.** `R/registre6.R:176-181` dit que Surculus n'a pas ce vocabulaire : c'est
+  faux depuis cette décision. Nous demandons à sommieR de corriger ce commentaire.
+- **Aucun code à changer côté sommieR.** À sa lecture au retour, la colonne `methode_pointage` peut maintenant porter
   `relatif_boussole` ou `relatif_saisie` pour les plants que Surculus a pointés (`COLONNES_PLANTS_TEXTE`,
   `R/travaux_plants.R:263`) ; ces deux valeurs sont dans sa liste fermée.
 
@@ -33,6 +36,9 @@
   SDK Android ni l'accès à Maven de Google).
 - Aucun essai sur une tournée réelle, ni avec QField sur un `etats_plants` dont le `controle_uuid` ne mène à rien.
 
-Qui fait quoi d'ici quand : Surculus livre le code et la spec dans la PR de la mission 134 ; sommieR n'a pas d'action.
-On saura que cela marche quand la CI de cette PR est verte et que Pascal a vu, sur une tournée rendue, la colonne
-`methode_pointage` remplie.
+Qui fait quoi d'ici quand : Surculus livre le code et la spec dans la PR de la mission 134 ; sommieR corrige le
+commentaire de `R/registre6.R:176-181` à sa prochaine occasion, sans urgence.
+
+Ce que la CI ne prouve pas : la CI de Surculus épingle sommieR 0.31.1, qui ne lit pas `plants`. Une CI verte prouve
+donc le code de Surculus, pas que sommieR inscrit la colonne `methode_pointage` au registre. Ce dernier point reste
+à vérifier côté sommieR, sur une tournée rendue, avec Pascal.
