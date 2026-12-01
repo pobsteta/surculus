@@ -216,7 +216,7 @@ object SaisiesDuJournal {
                 }
                 val pointeLe = Instant.ofEpochMilli(pv.pointeLeUtcMs)
                 when (val r = Pointage.pointer(UuidPlant(l.objetUuid), domaine, derive, pointeLe, pv.essence?.let(::CodeEssence), pv.remplaceUuid?.let(::UuidPlant), pv.horsRayonConfirme)) {
-                    is Verdict.Accepte -> { plantsSaisis += PlantNumerote(r.valeur, numero); plusRecent(pointeLe) }
+                    is Verdict.Accepte -> { plantsSaisis += PlantNumerote(r.valeur, numero, CodesMethodePointage.depuisSourceAzimut(pv.sourceAzimut)); plusRecent(pointeLe) }
                     is Verdict.AConfirmer -> fauteDuPlant("le plant est hors du rayon de la placette sans confirmation", "annuler ce pointage et le refaire")
                     else -> fauteDuPlant("le pointage du plant est refusé", "annuler ce pointage et le refaire")
                 }

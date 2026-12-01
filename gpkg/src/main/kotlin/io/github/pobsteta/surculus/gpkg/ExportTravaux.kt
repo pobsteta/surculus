@@ -143,7 +143,9 @@ private class Ecrivain(private val cnx: Connection, private val tournee: Tournee
                     "convergence_deg" to d.orientation.convergenceDeg,
                     "azimut_geo_deg" to d.orientation.azimutGeographiqueDeg,
                     "modele_geomagnetique" to Couches.MODELE_GEOMAGNETIQUE,
+                    "methode_pointage" to pn.methodePointage,
                 ),
+                libres = setOf("methode_pointage"),
             )
             if (ecrit) compter("plants")
         }
@@ -271,7 +273,7 @@ private class Ecrivain(private val cnx: Connection, private val tournee: Tournee
      * Insère une ligne, sauf si l'identifiant [cle] est déjà là : identique, elle est ignorée (rejeu) ; différente,
      * c'est un refus. Rend `true` si la ligne a été écrite.
      */
-    private fun inserer(table: String, cle: String, valeurs: Map<String, Any?>): Boolean {
+    private fun inserer(table: String, cle: String, valeurs: Map<String, Any?>, libres: Set<String> = emptySet()): Boolean {
         val existante = cnx.prepareStatement("SELECT * FROM ${table.ident()} WHERE ${cle.ident()} = ?").use { ps ->
             ps.setString(1, valeurs[cle] as String)
             ps.executeQuery().use { rs ->
@@ -284,7 +286,9 @@ private class Ecrivain(private val cnx: Connection, private val tournee: Tournee
             }
         }
         if (existante != null) {
-            val identique = valeurs.all { (n, v) -> memeValeur(existante[n], v) }
+            // Une colonne « libre » n'entre pas dans la comparaison et une ligne déjà là n'est jamais modifiée : la valeur
+            // d'aller (`methode_pointage` écrit par sommieR) est conservée telle quelle (mission 134, décision 1).
+            val identique = valeurs.all { (n, v) -> n in libres || memeValeur(existante[n], v) }
             if (!identique) throw GpkgRefuse(RefusGpkg.UuidEnDouble(table, valeurs[cle] as String))
             dejaPresentes++
             return false
