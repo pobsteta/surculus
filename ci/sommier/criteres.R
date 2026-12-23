@@ -102,6 +102,18 @@ controle_f1 <- function(bilan_import, bilan_export, deja_attendus) {
 # Une ligne est ajoutée si sa clé primaire est absente du départ ; retirée si
 # sa clé a disparu ; modifiée si la clé existe des deux côtés mais que la ligne
 # diffère (comparaison de toutes les colonnes, géométrie comprise).
+# Mission 338 (ADR 0007, amendement du 2026-12-23) : les deux seules colonnes que
+# l'export ajoute à une couche de sommieR, si la tournée de départ ne les a pas.
+# Entières, facultatives, vides sur les lignes du départ.
+COMPTAGES_CONTACT <- c("nb_plants_vivants", "nb_plants_concurrences")
+
+# Le DDL de `controles` sans ces colonnes, sous la forme exacte que Surculus écrit.
+sans_comptages <- function(sql) {
+  for (c in COMPTAGES_CONTACT)
+    sql <- sub(sprintf(", \"%s\" INTEGER(?=\\s*[,)])", c), "", sql, perl = TRUE)
+  sql
+}
+
 controle_f2 <- function(depart_gpkg, export_gpkg, attendus = list()) {
   fautes <- character(0)
   inserts <- integer(0)
@@ -123,12 +135,21 @@ controle_f2 <- function(depart_gpkg, export_gpkg, attendus = list()) {
     qt <- q_ident(t)
     cd <- DBI::dbGetQuery(db, sprintf("PRAGMA depart.table_info(%s)", qt))
     ce <- DBI::dbGetQuery(db, sprintf("PRAGMA main.table_info(%s)", qt))
-    if (!identical(cd$name, ce$name)) {
+    admises <- if (t == "controles") setdiff(COMPTAGES_CONTACT, cd$name) else character(0)
+    if (!identical(cd$name, setdiff(ce$name, admises))) {
       fautes <- c(fautes, paste0("F2 : ", t, " : colonnes différentes"))
       next
     }
     cle <- if (any(cd$pk == 1L) && sum(cd$pk > 0L) == 1L)
       q_ident(cd$name[cd$pk == 1L]) else "rowid"
+    colonnes <- paste(vapply(cd$name, function(n) as.character(q_ident(n)), ""), collapse = ", ")
+    for (c in intersect(admises, ce$name)) {
+      remplies <- DBI::dbGetQuery(db, sprintf(
+        "SELECT count(*) AS n FROM main.%s WHERE %s IS NOT NULL AND %s IN (SELECT %s FROM depart.%s)",
+        qt, q_ident(c), cle, cle, qt))$n
+      if (remplies > 0)
+        fautes <- c(fautes, sprintf("F2 : %s : %s remplie sur une ligne du départ", t, c))
+    }
     ins <- DBI::dbGetQuery(db, sprintf(
       "SELECT %s AS k FROM main.%s WHERE %s NOT IN (SELECT %s FROM depart.%s)",
       cle, qt, cle, cle, qt))$k
@@ -136,8 +157,8 @@ controle_f2 <- function(depart_gpkg, export_gpkg, attendus = list()) {
       "SELECT %s AS k FROM depart.%s WHERE %s NOT IN (SELECT %s FROM main.%s)",
       cle, qt, cle, cle, qt))$k
     mod <- DBI::dbGetQuery(db, sprintf(
-      "SELECT %s AS k FROM (SELECT * FROM depart.%s EXCEPT SELECT * FROM main.%s)
-         WHERE %s IN (SELECT %s FROM main.%s)", cle, qt, qt, cle, cle, qt))$k
+      "SELECT %s AS k FROM (SELECT %s FROM depart.%s EXCEPT SELECT %s FROM main.%s)
+         WHERE %s IN (SELECT %s FROM main.%s)", cle, colonnes, qt, colonnes, qt, cle, cle, qt))$k
     inserts[t] <- length(ins)
     if (length(sup))
       fautes <- c(fautes, sprintf("F2 : %s : %d ligne(s) retirée(s) (clé %s)",
@@ -215,6 +236,9 @@ controle_f3 <- function(depart_gpkg, export_gpkg, couches_ajoutees,
     DBI::dbGetQuery(db, "SELECT type, name, tbl_name, sql FROM sqlite_master")
   md <- lire_maitre(d)
   me <- lire_maitre(e)
+  i <- which(me$type == "table" & me$name == "controles")
+  if (length(i) && !any(COMPTAGES_CONTACT %in% DBI::dbListFields(d, "controles")))
+    me$sql[i] <- sans_comptages(me$sql[i])
   kd <- cles_lignes(md)
   ke <- cles_lignes(me)
   for (i in which(!kd %in% ke))

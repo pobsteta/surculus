@@ -87,3 +87,10 @@ sabotées de l'export, dans le même job.
 ## Question de contrôle
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
+
+## Amendement du 2026-12-23 (mission 338, à valider par Pascal avec la PR #187)
+
+L'export ajoute à la couche `controles` de sommieR, si la tournée ne les a pas, deux colonnes entières facultatives,
+`nb_plants_vivants` et `nb_plants_concurrences` (brief de sommieR du 2026-11-20 : « à vous de les créer dans la couche »).
+F2 et F3 les admettent, elles seules, vides sur les lignes du départ ; toute autre modification d'une couche de sommieR
+reste refusée. À retirer des exceptions le jour où la tournée d'aller de sommieR les porte.
