@@ -92,5 +92,5 @@ Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer p
 
 L'export ajoute à la couche `controles` de sommieR, si la tournée ne les a pas, deux colonnes entières facultatives,
 `nb_plants_vivants` et `nb_plants_concurrences` (brief de sommieR du 2026-11-20 : « à vous de les créer dans la couche »).
-F2 et F3 les admettent, elles seules, vides sur les lignes du départ ; toute autre modification d'une couche de sommieR
+F2, F3 et la comparaison au modèle les admettent, elles seules, vides sur les lignes du départ ; toute autre modification d'une couche de sommieR
 reste refusée. À retirer des exceptions le jour où la tournée d'aller de sommieR les porte.
