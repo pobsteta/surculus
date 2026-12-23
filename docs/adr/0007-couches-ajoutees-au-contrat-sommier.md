@@ -88,7 +88,7 @@ sabotées de l'export, dans le même job.
 
 Cette décision tient-elle nos six valeurs, et que sommes-nous prêts à payer pour cela ?
 
-## Amendement du 2026-12-23 (mission 338, à valider par Pascal avec la PR #187)
+## Amendement du 2026-12-23 (mission 338, accepté par Pascal le 2026-12-23 (PR #187))
 
 L'export ajoute à la couche `controles` de sommieR, si la tournée ne les a pas, deux colonnes entières facultatives,
 `nb_plants_vivants` et `nb_plants_concurrences` (brief de sommieR du 2026-11-20 : « à vous de les créer dans la couche »).

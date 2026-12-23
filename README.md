@@ -9,6 +9,7 @@
 ![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
 [![Licence](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 [![Méthode](https://img.shields.io/github/v/release/pobsteta/methode-imperatrice?sort=semver&label=m%C3%A9thode%20imperatrice)](https://github.com/pobsteta/methode-imperatrice/releases)
+[![Méthode](https://img.shields.io/badge/m%C3%A9thode-Imp%C3%A9ratrice-8d6e63)](https://pobsteta.github.io/methode-imperatrice/)
 
 Application Android de **suivi des travaux de plantation en forêt**, hors ligne :
 elle suit **plant par plant**, sur des placettes fixes, ce qui a repris d'un passage à

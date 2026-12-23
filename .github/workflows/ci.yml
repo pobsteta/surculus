@@ -34,6 +34,11 @@ jobs:
       - name: Configurer Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
+      - name: Titre des releases, la version seule (mission 339)
+        run: |
+          python3 scripts/verifier_titre_release.py
+          python3 scripts/test_verifier_titre_release.py
+
       - name: Commande de tests du projet (.claude/test-command)
         # La commande est lue dans le fichier, seule source (ADR 0004).
         run: sh -c "$(cat .claude/test-command) --no-daemon"
