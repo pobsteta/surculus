@@ -105,16 +105,19 @@ class ExportTravauxTest {
         val f = exporter(depart(), v.saisiesDeLaJournee())
         fun schema(chemin: Path, couche: String) = Sqlite.ouvrir(chemin, lectureSeule = true).use { cnx ->
             listOf(
-                cnx.lignes("PRAGMA table_info(${couche.ident()})").map { listOf(it["cid"], it["name"], it["type"], it["notnull"], it["dflt_value"], it["pk"]) },
+                // Mission 338 : les deux comptages de contact sont les seules colonnes ajoutées, à `controles` seulement.
+                cnx.lignes("PRAGMA table_info(${couche.ident()})").filterNot { couche == "controles" && it["name"] in COMPTAGES }.map { listOf(it["cid"], it["name"], it["type"], it["notnull"], it["dflt_value"], it["pk"]) },
                 cnx.lignes("SELECT geometry_type_name, srs_id, z, m, column_name FROM gpkg_geometry_columns WHERE table_name = '$couche'").map { it.toSortedMap().toString() },
                 cnx.lignes("SELECT data_type, srs_id FROM gpkg_contents WHERE table_name = '$couche'").map { it.toSortedMap().toString() },
-                cnx.lignes("SELECT sql FROM sqlite_master WHERE tbl_name = '$couche' ORDER BY name").map { it["sql"] },
+                cnx.lignes("SELECT sql FROM sqlite_master WHERE tbl_name = '$couche' ORDER BY name").map { l -> COMPTAGES.fold(l["sql"]?.toString()) { s, c -> if (couche == "controles") s?.replace(", \"$c\" INTEGER", "") else s } },
             )
         }
         for (couche in Couches.COUCHES_SOMMIER) {
             assertEquals(schema(modele, couche), schema(f, couche), "schéma de $couche")
         }
     }
+
+    private val COMPTAGES = listOf("nb_plants_vivants", "nb_plants_concurrences")
 
     @Test
     fun `la source n est jamais modifiee`() {

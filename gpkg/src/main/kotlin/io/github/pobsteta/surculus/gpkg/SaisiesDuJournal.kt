@@ -27,6 +27,7 @@ import io.github.pobsteta.surculus.core.reperes.Resultat
 import io.github.pobsteta.surculus.core.session.FormatValeurs
 import io.github.pobsteta.surculus.core.session.LigneCourante
 import io.github.pobsteta.surculus.core.session.ValeurControle
+import io.github.pobsteta.surculus.core.session.ContactVegetation
 import io.github.pobsteta.surculus.core.session.ValeurEtat
 import io.github.pobsteta.surculus.core.session.ValeurPointage
 import java.time.Instant
@@ -224,11 +225,13 @@ object SaisiesDuJournal {
 
             // États de ce contrôle.
             val lignesEtat = ArrayList<LigneEtat>()
+            val contacts = ArrayList<Pair<UuidPlant, Boolean?>>()
             for ((l, ev) in etatsParControle[c.uuid].orEmpty()) {
                 plantDeEtat[l.objetUuid.lowercase()] = ev.plantUuid
                 val o = Observations.valider(ev.etat, ev.causeGroupe, ev.causeDetail, ev.hauteurCm)
                 if (o is Verdict.Accepte) {
                     lignesEtat += LigneEtat(l.objetUuid, UuidPlant(ev.plantUuid), o.valeur)
+                    contacts += UuidPlant(ev.plantUuid) to ev.auContact
                 } else {
                     fautes += FauteDeSaisie.de(c.code, numeroDuPlant[ev.plantUuid.lowercase()], "l'état dit du plant n'est pas admis", "corriger l'état du plant")
                     faute = true
@@ -263,6 +266,7 @@ object SaisiesDuJournal {
                 position = PointLambert93(xMetres = v.positionX, yMetres = v.positionY), positionMesuree = mesuree,
                 etats = lignesEtat, remplaces = remplaces, totaux = totaux, operateur = v.operateur.ifBlank { null },
                 concurrence = v.concurrence, besoin = v.besoin,
+                contact = ContactVegetation.compter(contacts.filter { it.first !in remplaces }.map { it.second }),
             )
         }
         // Les plants exportés sont ceux des contrôles exportés (et sans faute) : ceux d'un contrôle refusé ne partent pas seuls.

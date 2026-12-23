@@ -23,7 +23,7 @@ import java.time.Instant
  *
  * L'export part du fichier de la tournée (aller de sommieR 0.31.1, ou tournée rendue précédemment) et lui
  * ajoute, dans une seule transaction :
- * - des lignes dans `controles` et `placettes` de sommieR, **sans toucher à leur schéma** ;
+ * - des lignes dans `controles` et `placettes` de sommieR, **sans toucher à leur schéma** (sauf les deux comptages de contact, mission 338) ;
  * - les six couches de Surculus (`plants`, `etats_plants`, `positions_controles`, `constats_reprise`, `vides`,
  *   `projet`), enregistrées dans `gpkg_contents` (`features` ou `attributes`), `gpkg_geometry_columns`, avec
  *   index rtree et extension Schema pour les valeurs permises.
@@ -223,6 +223,8 @@ private class Ecrivain(private val cnx: Connection, private val tournee: Tournee
                 "nb_abroutis" to t.nbAbroutis,
                 "concurrence" to c.concurrence,
                 "besoin" to c.besoin,
+                "nb_plants_vivants" to c.contact?.nbNotes,
+                "nb_plants_concurrences" to c.contact?.nbAuContact,
                 "visite_le" to ValidationExport.datetime(c.visiteLe),
                 "operateur" to c.operateur,
                 "observations" to c.observations,
@@ -336,6 +338,18 @@ private class Ecrivain(private val cnx: Connection, private val tournee: Tournee
             enregistrer(c)
             if (c.geometrie != null) creerIndexRtree(c.nom)
             declarerColonnes(c)
+        }
+        ajouterComptagesDeContact()
+    }
+
+    /**
+     * Les deux comptages de contact de la couche `controles` de sommieR (mission 338, brief du 2026-11-20) : le projet des
+     * travaux ne les crée pas, Surculus les ajoute, vides, s'ils manquent.
+     */
+    private fun ajouterComptagesDeContact() {
+        val presentes = cnx.lignes("PRAGMA table_info(${"controles".ident()})").mapNotNull { it.texte("name") }.toSet()
+        for (colonne in listOf("nb_plants_vivants", "nb_plants_concurrences").filter { it !in presentes }) {
+            executer("ALTER TABLE ${"controles".ident()} ADD COLUMN ${colonne.ident()} INTEGER")
         }
     }
 

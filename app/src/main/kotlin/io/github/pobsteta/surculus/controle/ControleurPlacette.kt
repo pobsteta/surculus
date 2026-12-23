@@ -18,6 +18,7 @@ import io.github.pobsteta.surculus.core.session.ActionGeste
 import io.github.pobsteta.surculus.core.session.ApplicateurDictee
 import io.github.pobsteta.surculus.core.session.Besoins
 import io.github.pobsteta.surculus.core.session.Concurrences
+import io.github.pobsteta.surculus.core.session.ContactVegetation
 import io.github.pobsteta.surculus.core.session.EtatSession
 import io.github.pobsteta.surculus.core.session.Geste
 import io.github.pobsteta.surculus.core.session.GestesPlacette
@@ -79,6 +80,9 @@ data class VuePlant(
     val regarniPossible: Boolean,
     val aPrecedent: Boolean,
     val aSuivant: Boolean,
+    /** La question du contact avec la végétation : seulement sur un plant vivant (mission 338). */
+    val contactVisible: Boolean = false,
+    val auContact: Boolean? = null,
 )
 
 /** Totaux à confirmer à la fin : « 12 plants · 9 vivants · 2 abroutis · hauteur moyenne 78 cm ». */
@@ -113,6 +117,8 @@ data class VueBesoin(
     val concurrences: List<ChoixConcurrence>,
     /** La phrase de ce qui manque ; `null` : tout est dit, « Terminer » est permis. */
     val manque: String?,
+    /** La concurrence proposée d'après les contacts notés (mission 338), à titre d'information ; `null` : rien de noté. */
+    val proposition: String? = null,
 ) {
     val terminerPermis: Boolean get() = manque == null
 }
@@ -361,6 +367,10 @@ class ControleurPlacette(
         return instantane()
     }
 
+    /** « Au contact de la végétation » oui ou non ; toucher la réponse déjà choisie l'efface (mission 338). */
+    fun direContact(oui: Boolean): EcranControle =
+        agir { session.direContact(oui.takeIf { instantane().plant.auContact != oui }) }
+
     /** La concurrence touchée dans la vue « Terminer » : faible, moyenne ou forte. */
     fun direConcurrence(niveau: String): EcranControle {
         message = TextesControle.message(session.direConcurrence(niveau))
@@ -478,7 +488,7 @@ object TextesControle {
         EcranControle(
             e.codePlacette, e.jour.toString(), vue, plant(e), totaux(e.totaux), message,
             VuePointage(regarniDe = e.regarniDe?.let { r -> e.plants.firstOrNull { it.uuid == r }?.numero }, aConfirmer = aConfirmer, essenceChoisie = essenceChoisie, essencesTournee = essencesTournee),
-            plan, besoin(e.besoin, e.concurrence, codesBesoin, e.plantsSansEtat),
+            plan, besoin(e.besoin, e.concurrence, codesBesoin, e.plantsSansEtat, e.comptageContact),
         )
 
     /** Libellé d'écran d'un niveau : colonne `libelle` de `docs/referentiels/concurrences.csv` ([Concurrences.LIBELLES]). */
@@ -517,12 +527,20 @@ object TextesControle {
         return listOfNotNull(choix, plants).joinToString(" ").ifEmpty { null }
     }
 
-    fun besoin(besoinDit: String?, concurrenceDite: String?, codes: List<Pair<String, String>>, plantsSansEtat: List<Int> = emptyList()): VueBesoin = VueBesoin(
+    fun besoin(besoinDit: String?, concurrenceDite: String?, codes: List<Pair<String, String>>, plantsSansEtat: List<Int> = emptyList(),
+        contact: ContactVegetation.Comptage? = null,
+    ): VueBesoin = VueBesoin(
         aucunChoisi = besoinDit == Besoins.AUCUN,
         codes = codes.filter { it.first != Besoins.AUCUN }.map { (code, libelle) -> ChoixBesoin(code, libelleCourt(code, libelle), code == besoinDit) },
         concurrences = Concurrences.NIVEAUX.map { ChoixConcurrence(it, libelleConcurrence(it), it == concurrenceDite) },
         manque = manque(besoinDit == null, concurrenceDite == null, plantsSansEtat),
+        proposition = contact?.let(::proposition),
     )
+
+    /** « Proposée : moyenne (3 au contact sur 10 plants notés) » : le forestier choisit, rien n'est coché pour lui. */
+    fun proposition(c: ContactVegetation.Comptage): String =
+        "Proposée : ${ContactVegetation.niveauPropose(c)} (${c.nbAuContact} au contact sur ${c.nbNotes} " +
+            "${if (c.nbNotes > 1) "plants notés" else "plant noté"})"
 
     fun plant(e: EtatSession): VuePlant {
         val courant: PlantSession? = e.plants.firstOrNull { it.uuid == e.courant }
@@ -553,6 +571,8 @@ object TextesControle {
             regarniPossible = observe != null && (observe.etat == EtatDsf.MORT || observe.etat == EtatDsf.ABSENT),
             aPrecedent = e.plants.isNotEmpty() && i != 0,
             aSuivant = e.plants.isNotEmpty() && i != e.plants.lastIndex,
+            contactVisible = ContactVegetation.notable(observe?.etat?.code),
+            auContact = courant?.auContact,
         )
     }
 

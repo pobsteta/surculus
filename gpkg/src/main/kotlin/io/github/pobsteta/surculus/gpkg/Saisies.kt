@@ -7,6 +7,7 @@
  */
 package io.github.pobsteta.surculus.gpkg
 
+import io.github.pobsteta.surculus.core.session.ContactVegetation
 import io.github.pobsteta.surculus.core.geo.PointLambert93
 import io.github.pobsteta.surculus.core.placette.Observation
 import io.github.pobsteta.surculus.core.placette.Plant
@@ -116,6 +117,8 @@ data class ControleSaisi(
     val operateur: String? = null,
     val concurrence: String? = null,
     val besoin: String? = null,
+    /** Comptages du contact avec la végétation (mission 338) ; `null` : rien de noté. */
+    val contact: ContactVegetation.Comptage? = null,
     val observations: String? = null,
     /** Repère de [position] ; `null` : celui de la tournée. Un repère différent de celui du fichier est refusé. */
     val repere: io.github.pobsteta.surculus.core.reperes.CodeEpsg? = null,
