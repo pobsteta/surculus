@@ -672,6 +672,17 @@ private fun VuePlantEcran(
         BoutonEtat(EtatDsf.MORT, actif, Modifier.weight(1f)) { agir { dire(EtatDsf.MORT) } }
         BoutonEtat(EtatDsf.ABSENT, actif, Modifier.weight(1f)) { agir { dire(EtatDsf.ABSENT) } }
     }
+    // Contact avec la végétation : sur tout plant vivant, sain compris (mission 338). Facultatif.
+    if (p.contactVisible) {
+        Text(stringResource(R.string.controle_contact_titre), style = MaterialTheme.typography.titleMedium, color = couleurNeutre())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((oui, texte) in listOf(true to R.string.controle_contact_oui, false to R.string.controle_contact_non)) {
+                BoutonChoix(p.auContact == oui, Modifier.weight(1f).height(DimensionsControle.BOUTON_ETAT), { agir { direContact(oui) } }) {
+                    Text(stringResource(texte), style = MaterialTheme.typography.titleLarge)
+                }
+            }
+        }
+    }
     // Cause : seulement sur un plant atteint ou mort.
     if (p.causesVisibles) {
         Text(stringResource(R.string.controle_cause), style = MaterialTheme.typography.titleMedium, color = couleurNeutre())
@@ -891,6 +902,7 @@ private fun ChoixBesoinEtConcurrence(b: VueBesoin, agir: (ControleurPlacette.() 
         }
     }
     Text(stringResource(R.string.controle_concurrence_titre), style = MaterialTheme.typography.titleLarge, color = couleurNeutre())
+    b.proposition?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = couleurNeutre()) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (c in b.concurrences) {
             BoutonChoix(c.choisi, Modifier.weight(1f).height(DimensionsControle.BOUTON_ETAT), { agir { direConcurrence(c.niveau) } }) {

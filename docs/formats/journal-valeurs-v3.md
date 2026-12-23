@@ -63,6 +63,13 @@ Exemple, contrôle terminé avec une position mesurée par un récepteur RTK fix
 
 Les positions restent en Lambert-93, dans le repère de la tournée (`repere_epsg`) : x = Est, y = Nord, en mètres.
 
+## `etat` : `au_contact` (mission 338, ajout compatible en v3)
+
+Une ligne `etat` d'un plant vivant (`sain` ou `atteint`) peut porter, **en dernier**, `au_contact` (booléen) : le plant est
+au contact de la végétation. Pas noté : la clé est **absente** (les valeurs d'avant la 338 se lisent ainsi). La clé sur un
+autre état, ou d'un autre type, rend la valeur illisible. Un Surculus antérieur ignore la clé ; s'il réécrit l'état, la
+réponse est perdue.
+
 ## Ce qui ne change pas
 
 * Les types de ligne, `pointage`, `etat`, `annulation` : v1 et v2. Surculus écrit `"v":3` dans **toutes** ses valeurs

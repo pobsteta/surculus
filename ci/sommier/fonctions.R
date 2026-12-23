@@ -69,6 +69,14 @@ comparer_schema <- function(tournee_gpkg, modele_gpkg) {
     }
     a <- m[[couche]]
     b <- t[[couche]]
+    # Mission 338 (ADR 0007, amendement du 2026-12-23) : les deux comptages de
+    # contact de `controles`, entiers et facultatifs, sont admis en plus.
+    if (couche == "controles") {
+      admis <- setdiff(COMPTAGES_CONTACT, names(a$champs))
+      admis <- admis[vapply(admis, function(n)
+        identical(b$champs[[n]], "INTEGER notnull=0 pk=0"), logical(1))]
+      b$champs <- b$champs[!names(b$champs) %in% admis]
+    }
     if (!identical(a$data_type, b$data_type))
       fautes <- c(fautes, paste0(couche, " : data_type ", a$data_type,
                                  " -> ", b$data_type))

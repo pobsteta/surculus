@@ -237,7 +237,9 @@ class ExportAcceptationTest {
             assertEquals(o.get("type_geometrie")?.takeUnless { it.isJsonNull }?.asString,
                 f.texte("SELECT geometry_type_name FROM gpkg_geometry_columns WHERE table_name='$nom'"), "$nom : géométrie")
             val champs = o.getAsJsonArray("champs").map { it.asJsonObject.get("nom").asString to it.asJsonObject.get("type").asString }
-            assertEquals(champs, f.colonnes(nom).map { it.first to it.second }, "$nom : champs")
+            // Mission 338 : `controles` reçoit en plus les deux comptages de contact, et rien d'autre.
+            val comptages = if (nom == "controles") listOf("nb_plants_vivants" to "INTEGER", "nb_plants_concurrences" to "INTEGER") else emptyList()
+            assertEquals(champs + comptages, f.colonnes(nom).map { it.first to it.second }, "$nom : champs")
         }
     }
 

@@ -231,6 +231,11 @@ point à Brest et à Strasbourg.
   concurrence…) ; sur un plant sain, seul le détail « abroutissement » est permis. Un plant **abrouti** est un plant sain ou atteint dont le détail porte
   l'abroutissement ; un plant mort d'abroutissement n'est pas compté dans `nb_abroutis`. Hauteur facultative en cm. L'agent **ne dit jamais** « hors
   entreprise » : c'est sommieR qui le décide au bureau.
+* **Contact avec la végétation** (mission 338, briefs de sommieR du 2026-11-18 et du 2026-11-20) : sur **tout plant
+  vivant** (sain ou atteint, sain compris), l'agent peut noter « au contact de la végétation » **oui / non**, à l'écran.
+  C'est distinct du détail de cause « concurrence » d'un plant atteint ou mort. La réponse est facultative : un plant non
+  noté n'est ni « oui » ni « non ». Toucher de nouveau la réponse choisie l'efface ; un plant redit mort, absent ou non
+  observé la perd.
 * **Saisie sans regarder l'écran** : vibration et synthèse vocale annoncent le numéro du
   plant et l'état enregistré (« numéro 7, sain. Suivant, 8. » ; sans voix française, bandeau
   « Pas de voix française : regardez l'écran » et annonce écrite ; décisions de Pascal du
@@ -313,6 +318,12 @@ point à Brest et à Strasbourg.
   `nb_total` (sains + atteints + morts + absents, **hors non observés et hors plants
   remplacés**), `nb_vivants` (sains + atteints : un plant atteint compte vivant, arbitrage
   de Pascal), `nb_abroutis` (vivants abroutis), `h_moy_cm`.
+* **Comptages de contact** écrits dans `controles`, hors plants remplacés : `nb_plants_vivants` (plants vivants dont le
+  contact est noté, au plus `nb_vivants`) et `nb_plants_concurrences` (parmi eux, ceux au contact). Rien de noté : **les
+  deux colonnes vides, jamais 0**. À « Terminer », l'application **propose** un niveau d'après ces comptages : faible sous
+  20 %, moyenne de 20 % à moins de 50 %, forte à partir de 50 %. Ces seuils sont une **convention de sommieR**, sans
+  source publiée pour trois niveaux (critère binaire par plant : guide « Réussir la plantation forestière », 2014, p. 52),
+  **à confirmer sur le terrain**. La proposition ne coche rien et ne remplace jamais le niveau saisi.
 * **« Terminer » exige un état pour chaque plant actif** (décision de Pascal du 2026-11-06, mission 095) : tout plant
   de la placette, ancien ou pointé ce jour, sauf un plant remplacé par un regarni, doit avoir reçu un état (sain,
   atteint, mort, absent) ou « non observé ». Sinon « Terminer » est grisé, rien n'est écrit, et la phrase nomme les
@@ -483,7 +494,7 @@ rien.
 | `suivis` | aller | `id`, `libelle`, `ug` |
 | `placettes` | aller, retour en ajout | `uuid`, `code_placette`, `travaux_id`, `rayon_m`, `materialisation`, `ug`, `etat_suivi`, `dernier_controle`, `dernier_besoin` |
 | `travaux_surf`, `travaux_lin`, `travaux_pt` | retour | `uuid`, `code_travaux`, `nature_travaux`, `annee`, `quantite`, `unite`, `nb_plants`, `montant_eur`, `modalite`, `essence_objectif`, `execution`, `intervenant`, `prevu`, `motif_ecart`, `date_reception`, `visite_le`, `operateur`, `precision_m`, `source_gnss`, `observations` |
-| `controles` | retour | `uuid`, `placette_uuid`, `nb_total`, `nb_vivants`, `h_moy_cm`, `nb_abroutis`, `concurrence`, `besoin`, `visite_le`, `operateur`, `observations` |
+| `controles` | retour | `uuid`, `placette_uuid`, `nb_total`, `nb_vivants`, `h_moy_cm`, `nb_abroutis`, `nb_plants_vivants`, `nb_plants_concurrences`, `concurrence`, `besoin`, `visite_le`, `operateur`, `observations` |
 | `photos` + `DCIM/` | retour | `uuid`, `constat_uuid`, `fichier`, `prise_le` ; une photo de placette ou de plant a pour `constat_uuid` l'`uuid` du contrôle (`controles`), que l'import 0.31.1 relie à ses photos (`R/travaux_qfield.R`, `controler_photos_constat` et `deposer_photos_constat` de `R/qfield.R`). Pour les lignes **ajoutées par Surculus**, l'export n'écrit **jamais** une ligne sans `constat_uuid`, ni une photo dont le contrôle n'est pas exporté ou qui est annulée : une ligne orpheline fait refuser toute la tournée, une photo d'un contrôle absent est perdue sans message ; les lignes d'aller ne sont jamais retirées (critère F2, ADR 0007) (amendé le 2026-10-28) |
 
 **Couches ajoutées par Surculus**, écrites dès la tranche 1 et **ignorées par l'import
@@ -516,7 +527,8 @@ nombre de plants, leurs lignes, leur date de réception ou leurs cloisonnements
 (`travaux_surf` est en retour seulement) : voir § 4.4 et § 10.
 
 Les totaux de `controles` restent écrits : un import 0.31.1 relit la tournée comme
-aujourd'hui.
+aujourd'hui. `nb_plants_vivants` et `nb_plants_concurrences` (entiers, facultatifs ; lus par sommieR 2026.11.2) sont
+ajoutés à la couche `controles` si la tournée ne les a pas : une tournée sans ces colonnes reste lisible.
 
 ### Écriture de l'export (mission 006, ADR 0007 et 0011)
 

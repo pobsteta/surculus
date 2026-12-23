@@ -37,7 +37,12 @@
 #            codes sans définition à l'écran.
 #  E4 : libellés d'écran « Faible », « Moyenne », « Forte », sous un titre « Concurrence ».
 #
+# MISE A JOUR 2026-12-23 (mission 338) : sommieR définit les trois niveaux (brief du 2026-11-18, sommieR 0.40.0,
+#  `SOMMIER_DEFINITIONS_CONCURRENCE`, `sommier_niveau_concurrence()`) : part des plants vivants « au contact de la
+#  végétation concurrente ». CONVENTION de sommieR, sans source publiée pour trois niveaux, dérivée du critère binaire par
+#  plant (GUIDE14 p. 52), A CONFIRMER sur le terrain. Les constats E1 à E3 ci-dessus datent d'avant cette définition.
+#
 code,libelle,ordre,definition,source_document,page,remarque
-"faible","Faible","1","non définie par les sources lues","SOMMIER","R/registre6.R l. 64 (tag v0.31.1)","Code de sommieR, exact. Libellé d'écran : décision de Pascal du 2026-11-04 (écart E4). Ordre = rang dans le vecteur c(faible, moyenne, forte). Aucun critère publié (écarts E1 et E2)."
-"moyenne","Moyenne","2","non définie par les sources lues","SOMMIER","R/registre6.R l. 64 (tag v0.31.1)","Code de sommieR, exact ; « moyenne » au féminin. Aucun critère publié (écarts E1 et E2)."
-"forte","Forte","3","non définie par les sources lues","SOMMIER","R/registre6.R l. 64 (tag v0.31.1)","Code de sommieR, exact. Aucun critère publié (écarts E1 et E2). La seule référence à une concurrence « à maîtriser » est binaire (GUIDE14 p. 52 ; MRNF-QC p. 12)."
+"faible","Faible","1","moins de 20 % des plants vivants au contact de la végétation concurrente","SOMMIER","brief sommieR du 2026-11-18","Convention de sommieR, à confirmer sur le terrain. Libellé d'écran : décision de Pascal du 2026-11-04 (écart E4)."
+"moyenne","Moyenne","2","de 20 % à moins de 50 % des plants vivants au contact de la végétation concurrente","SOMMIER","brief sommieR du 2026-11-18","Convention de sommieR, à confirmer sur le terrain. Libellé d'écran : décision de Pascal du 2026-11-04 (écart E4)."
+"forte","Forte","3","50 % et plus des plants vivants au contact de la végétation concurrente","SOMMIER","brief sommieR du 2026-11-18","Convention de sommieR, à confirmer sur le terrain. Libellé d'écran : décision de Pascal du 2026-11-04 (écart E4)."

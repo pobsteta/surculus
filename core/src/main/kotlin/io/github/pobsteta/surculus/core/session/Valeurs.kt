@@ -254,12 +254,14 @@ data class ValeurEtat(
     val causeGroupe: String?,
     val causeDetail: String?,
     val hauteurCm: Int?,
+    /** Plant vivant « au contact de la végétation » (mission 338, ajout compatible en v3) ; `null` : pas noté. */
+    val auContact: Boolean? = null,
 ) {
     fun versJson(): String = Json.ecrire(
         linkedMapOf<String, Any?>(
             "v" to FormatValeurs.VERSION, "controle_uuid" to controleUuid, "plant_uuid" to plantUuid, "etat" to etat,
             "cause_groupe" to causeGroupe, "cause_detail" to causeDetail, "hauteur_cm" to hauteurCm,
-        ),
+        ).also { m -> auContact?.let { m["au_contact"] = it } },
     )
 
     companion object {
@@ -268,9 +270,12 @@ data class ValeurEtat(
             FormatValeurs.lire(texte, FormatValeurs.TYPE_ETAT, trace) { m, _ -> deCarte(m) }
 
         private fun deCarte(m: Map<String, Any?>): ValeurEtat? = with(FormatValeurs) {
+            val contact = m["au_contact"]
+            // Un contact n'est un booléen que sur un plant vivant : tout autre cas n'a pas été écrit par Surculus.
+            if (contact != null && (contact !is Boolean || !ContactVegetation.notable(m.texte("etat")))) return null
             ValeurEtat(
                 m.texte("controle_uuid") ?: return null, m.texte("plant_uuid") ?: return null, m.texte("etat") ?: return null,
-                m.texte("cause_groupe"), m.texte("cause_detail"), m.entier("hauteur_cm")?.toInt(),
+                m.texte("cause_groupe"), m.texte("cause_detail"), m.entier("hauteur_cm")?.toInt(), contact as Boolean?,
             )
         }
     }

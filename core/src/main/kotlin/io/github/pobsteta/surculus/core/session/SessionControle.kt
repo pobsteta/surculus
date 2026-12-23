@@ -181,6 +181,8 @@ data class PlantSession(
     val precedent: Observation?,
     /** Remplacé par un regarni posé avant aujourd'hui : il sort des totaux. */
     val remplaceAvant: Boolean,
+    /** Au contact de la végétation, noté aujourd'hui ; `null` : pas noté. */
+    val auContact: Boolean? = null,
 )
 
 /** Numéros, dans l'ordre, des plants actifs (non remplacés par un regarni) sans état ni « non observé » dit aujourd'hui (mission 095). */
@@ -215,6 +217,10 @@ data class EtatSession(
      * pointés ce jour (mission 095, décision de Pascal du 2026-11-06). « Terminer » exige que la liste soit vide.
      */
     val plantsSansEtat: List<Int> get() = numerosSansEtat(plants)
+
+    /** Comptages de contact du contrôle en cours, hors plants remplacés ; `null` : rien de noté (mission 338). */
+    val comptageContact: ContactVegetation.Comptage?
+        get() = ContactVegetation.compter(plants.filter { !it.remplaceAvant }.map { it.auContact })
 }
 
 /**
@@ -364,6 +370,17 @@ class SessionControle private constructor(
             is Verdict.AChoisirUg -> error("pas de choix d'UG attendu ici")
         }
         return ecrireObservation(plant, observation)
+    }
+
+    /**
+     * « Au contact de la végétation » oui ou non pour le plant courant vivant (mission 338) ; `null` efface la réponse. Sans
+     * état vivant dit aujourd'hui : [SuiteSession.EtatDAbord], rien n'est écrit.
+     */
+    fun direContact(auContact: Boolean?): SuiteSession {
+        val plant = plantCourantOuNull() ?: return SuiteSession.AucunPlantCourant
+        val observation = lire().plants.first { it.uuid == plant }.duJour as? Observation.Observe ?: return SuiteSession.EtatDAbord
+        if (!ContactVegetation.notable(observation.etat.code)) return SuiteSession.EtatDAbord
+        return ecrireObservation(plant, observation) { auContact }
     }
 
     /**
@@ -524,7 +541,8 @@ class SessionControle private constructor(
         return uuid
     }
 
-    private fun ecrireObservation(plant: UuidPlant, observation: Observation): SuiteSession {
+    /** [contact] : la réponse à écrire à partir de la précédente ; elle tombe si le plant n'est plus vivant. */
+    private fun ecrireObservation(plant: UuidPlant, observation: Observation, contact: (Boolean?) -> Boolean? = { it }): SuiteSession {
         val vue = lire()
         val controle = assurerControle(vue)
         val controleUuid = controle.uuid
@@ -533,6 +551,7 @@ class SessionControle private constructor(
         val valeur = ValeurEtat(
             controleUuid, plant.valeur, o?.etat?.code ?: Observations.CODE_NON_OBSERVE,
             o?.causeGroupe?.code, o?.causeDetail, o?.hauteurCm,
+            contact(existant?.second?.auContact).takeIf { ContactVegetation.notable(o?.etat?.code) },
         ).versJson()
         val ligne = ecrire(existant?.first?.objetUuid ?: journal.nouvelUuid(), FormatValeurs.TYPE_ETAT, valeur, existant?.first?.uuid)
         return SuiteSession.Fait(controle.lignes + ligne)
@@ -670,6 +689,7 @@ class SessionControle private constructor(
                 distanceHorizontaleM = p?.distanceHorizontaleM, azimutGeographiqueDeg = p?.azimutGeoDeg,
                 position = p?.let { PointLambert93(it.x, it.y) }, duJour = duJourObs,
                 precedent = precedentJournal ?: a?.observation, remplaceAvant = uuid in remplacesAvant,
+                auContact = mes.firstOrNull { it.second.controleUuid == duJourUuid }?.second?.auContact,
             )
         }
         val tous = (anterieurs.map { it.uuid } + pointages.map { UuidPlant(it.first.objetUuid) }).distinct()
