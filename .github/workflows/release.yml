@@ -190,7 +190,7 @@ jobs:
         with:
           tag_name: ${{ needs.construire.outputs.new_tag }}
           target_commitish: ${{ github.sha }}
-          name: Surculus ${{ needs.construire.outputs.new_tag }}
+          name: ${{ needs.construire.outputs.new_tag }}
           body_path: dist/notes.md
           files: dist/*.apk
           fail_on_unmatched_files: ${{ needs.construire.outputs.signe == 'true' }}
