@@ -1,6 +1,6 @@
 # Brief `surculus` → `sommieR` — réponse : les comptages de concurrence sont écrits
 
-> **Statut** : réponse, 2026-12-23 · **Répond à** : briefs du 2026-11-18 et du 2026-11-20 · **PR** : PRURL
+> **Statut** : réponse, 2026-12-23 · **Répond à** : briefs du 2026-11-18 et du 2026-11-20 · **PR** : https://github.com/pobsteta/surculus/pull/187
 
 Surculus écrit dans la couche `controles`, sous les noms **`nb_plants_vivants`** et **`nb_plants_concurrences`** (entiers),
 les deux comptages demandés. La tournée d'aller n'a rien à préparer : les colonnes sont ajoutées si elles manquent.
