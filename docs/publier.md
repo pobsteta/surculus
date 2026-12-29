@@ -3,21 +3,25 @@
 Mission 016. Repris de Marculus, comme l'a arbitré Pascal le 2026-10-16, avec deux décisions
 de Pascal le même jour (a et b ci-dessous).
 
+## Versions calendaires et publication sur décision (mission 392, règle de nemeton)
+
+- Numéro `AAAA.M.N` : mois sans zéro, N repart à 1 chaque mois (dernier tag du mois + 1). `v0.9.1` était le dernier classique.
+- **Source unique** : `version.properties`. L'application la lit ; le tag est `v` suivi de cette valeur.
+- Entre deux versions, le fichier porte `AAAA.M.N.9000` (N = dernière version publiée ; jamais `.9001`).
+- **Une fusion ne publie rien** tant que la version porte `.9000`. Publier : une PR qui pose `AAAA.M.N` et l'entrée en
+  tête de `CHANGELOG.md`. La CI échoue si les deux diffèrent. Puis une seconde PR remet `.9000`.
+- Calculer le prochain numéro : `git tag -l 'v*' | scripts/prochaine-version.sh "$(date -u +%Y-%m-%dT%H:%M:%SZ)"`.
+- `versionCode` : numéro du lancement de `release.yml`, strictement croissant. Signature inchangée.
+
 ## Ce qui se passe à chaque fusion dans `main`
 
-`release.yml` a deux jobs, `permissions: {}` au niveau du workflow.
+`release.yml` a trois jobs, `permissions: {}` au niveau du workflow.
 
-**`construire`** (`contents: read`, checkout sans conservation du jeton)
-1. Calcule la prochaine version SemVer d'après les messages de commit
-   (`mathieudutour/github-tag-action`, préfixe `v`) **sans poser le tag**.
-2. Lance `.claude/test-command` et le contrôle 16 Ko (`scripts/verifier-16ko.sh`).
-3. Si les secrets de signature sont présents : compile `:app:assembleRelease` avec
-   `-PappVersionName=<version>` et `-PappVersionCode=<numéro d'exécution>`, et refait le contrôle
-   16 Ko sur l'APK release.
-4. Dépose en artefact les notes et, le cas échéant, `surculus-vX.Y.Z-AAAAMMJJ-HHMM.apk`.
-
-**`publier`** (`contents: write`, ni checkout ni Gradle) : crée le tag `vX.Y.Z` sur le commit
-fusionné et la release GitHub. Tests rouges : `publier` ne part pas, ni tag ni release.
+1. **`decider`** (lecture seule) : lit la version et les tags (`scripts/version_stable.py`). Version `.9000` ou déjà
+   étiquetée : rien d'autre ne tourne.
+2. **`construire`** (lecture seule) : `.claude/test-command`, contrôle 16 Ko, APK release signé si les secrets sont là,
+   essai de fumée ; dépose les notes (l'entrée du journal) et l'APK.
+3. **`publier`** (`contents: write`, ni checkout ni Gradle) : crée le tag et la release. Tests rouges : ni tag ni release.
 
 `badges.yml` rejoue les tests de `:core` et `:gpkg` avec JaCoCo et pousse le badge de couverture
 sur la branche **`badges`** (jamais sur `main`). `ci.yml` reste en lecture seule.
@@ -32,30 +36,12 @@ pas la même signature et ne se mettent pas à jour l'un par-dessus l'autre : il
 désinstaller (et perdre les données locales) à chaque version. Mieux vaut pas d'APK qu'un APK qui
 piège le forestier. En local, `./gradlew :app:assembleRelease` garde le repli debug, pour les essais.
 
-**(b) Première version `v0.1.0`, automatique.** Quand aucun tag `v*` n'existe, le workflow pose
-`v0.1.0` (sans cela, l'action partirait de 0.0.1). Ensuite le calcul normal reprend. Aucun geste
-manuel. Les notes de cette première release seront vides, mis à part la mention sur l'APK
-(la liste des commits n'a pas de point de départ).
-
-## Commits conventionnels
-
-| Message | Effet sur la version |
-|---|---|
-| `feat: ...` | mineur (0.1.0 -> 0.2.0) |
-| `fix: ...` | patch (0.1.0 -> 0.1.1) |
-| `feat!: ...` ou pied `BREAKING CHANGE:` | majeur |
-| tout autre (`docs:`, `build:`...) | patch |
-
-Le titre du commit de fusion de la PR compte : le soigner à la fusion. Chaque fusion donne une
-version, même pour de la documentation (défaut `patch`), comme dans Marculus.
+**(b) Première version `v0.1.0`** : passée ; remplacée le 2026-12-29 par la numérotation calendaire ci-dessus. Les titres
+de commit restent conventionnels mais ne fixent plus la version.
 
 ## Deux fusions pendant qu'une release tourne
 
-Le groupe de concurrence `release` ne lance qu'une release à la fois et ne les annule pas en
-cours. Si deux fusions arrivent pendant qu'une release tourne, GitHub **garde en attente
-seulement la plus récente et annule l'autre**. La release en attente part ensuite : elle calcule
-la version depuis le dernier tag, donc ses notes couvrent les commits des deux fusions. Rien
-n'est perdu, mais la fusion annulée n'a pas de version propre (pas de tag à son nom).
+Seul `construire` est dans le groupe de concurrence `release` : les fusions qui ne publient rien ne prennent pas la file.
 
 ## Ce que Pascal doit faire pour la clé
 
@@ -72,7 +58,7 @@ Sans les quatre secrets, pas d'APK (décision a).
    - `RELEASE_KEY_PASSWORD`.
 
 Un des quatre manquant équivaut à l'absence de clé. Décision de fond (conservation de la clé,
-distribution) : ADR 0010, à venir (réservée, non écrite : voir [l'index des ADR](adr/README.md)).
+distribution) : [ADR 0010](adr/0010-cle-de-signature-et-distribution.md), **proposée**.
 
 En local avec clé : passer `RELEASE_KEYSTORE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`,
 `RELEASE_KEY_PASSWORD` dans l'environnement. Si `RELEASE_KEYSTORE` pointe vers un fichier absent,

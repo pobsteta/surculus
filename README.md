@@ -46,6 +46,12 @@ Télécharger l'APK de la dernière [release](https://github.com/pobsteta/surcul
 (Android 8.0 ou plus récent) et l'installer. Les versions et la signature sont décrites
 dans [`docs/publier.md`](docs/publier.md).
 
+### Signature
+
+Les APK des releases sont signés de la clé décrite par l'[ADR 0010](docs/adr/0010-cle-de-signature-et-distribution.md)
+(proposée). Pour vérifier un APK : `apksigner verify --print-certs <fichier.apk>`. Empreinte SHA-256, format du fichier
+et date du relevé : **à remplir par Pascal** (la source unique est l'ADR).
+
 ## Construire et tester
 
 JDK 17 ou plus (bytecode cible 17, `core/build.gradle.kts` ; testé avec 21, comme la CI,

@@ -126,8 +126,6 @@ _Idées, à trier au prochain `/mission`._
 
 ## Validé
 
-- **107** secrets de signature dans l'environnement « release » (`dev`, appuyer), lancée le 2026-11-10 ; fiche `pilotage/missions/107-secrets-dans-l-environnement-release.md` ; PR #182 relue, fusionnable une fois les actions de Pascal faites (`docs/publier.md`, « L'ordre, en toutes lettres »).
-
 - **104** audit des gardes de rendu et de forme (`testeur`, appuyer, bilan du 2026-11-09, cause 3) : PR #177, reprise 1/3 en relecture (57 gardes, 5 muettes corrigées).
 
 - **Restes des captures du cycle 15** (depuis le cycle 15) : 052 tâche retirée (récepteur RTK Bluetooth
@@ -140,6 +138,8 @@ _Idées, à trier au prochain `/mission`._
   jamais éprouvé) ; `adb logcat -b crash` sans `ecoute-vosk` ; puis les essais de la D2 (gants,
   rotation en poche, retour des Paramètres, chargement du modèle). Téléphone non branché le
   2026-10-29 au matin.
+
+- _Essai en forêt du 2026-11-11 (au Terminé) : ne couvre pas le micro, la vue Kanban, le mode avion nommés ici._
 
 - **Pascal, essai de la release v0.7.62** (2026-10-27) : accueil titré par la forêt, écran
   « Placettes » (P35-03 seule à faire), carte sur l'Ortho chantier de
@@ -154,22 +154,22 @@ _Idées, à trier au prochain `/mission`._
   l'orchestrateur sur la v0.7.64, 063 sur la v0.7.67, en sombre et en clair ; essai au soleil de la 063 (pastilles pâlies de la
   liste à 2,3-2,6:1 acceptées sous réserve de cet essai) ; contrôle 012-B1 de bout en bout
   à Couchey, sur le terrain (pas de position simulée), avec la tournée d'essai
-  `Download/Surculus/couchey-essai-plants.zip` (non importée, données d'essai).
+  `Download/Surculus/couchey-essai-plants.zip` (non importée, données d'essai). _Le contrôle sur le terrain est couvert
+  par l'essai du 2026-11-11 (au Terminé) ; **manque l'essai au soleil de la 063**._
 - **sommieR** : démo de Marsannay-la-Côte (pobsteta/sommieR#65) et ortho tuilée EPSG:3857
   (pobsteta/sommieR#66), briefs envoyés, sans réponse ; session pilotée par Pascal.
 
 ## Planifié
 
-- **Essai en forêt** le 2026-11-11 (Pascal, date fixée le 2026-11-10) : ZED-F9P avec Centipède, ouverture par le code depuis le guidage, 30 s sans fix, rendu puis import sommieR. Aucune mission d'écran d'ici là.
-- **ADR 0010** proposée (PR #180, brouillon, 8c2a427) : avant l'acceptation, Pascal vérifie ou change les mots de passe, relève `keytool -list -v` sur la copie USB (empreinte SHA-256, format), crée l'environnement « release » et y déplace les secrets, ouvre le compte limité de vérification Android ; puis mission de code `release.yml` (environnement « release ») et `docs/publier.md` l. 69-75.
+- **ADR 0010** « proposée », coffre abandonné (2026-12-29) : reste à Pascal les mots de passe, `keytool -list -v` sur la
+  copie USB et le compte complet de vérification.
+- **Version `.9000`** : après la publication de 2026.12.1, PR qui pose `version=2026.12.1.9000`.
 
 _En attente sous le plafond humain (3 PR en revue)._
 
 **Suite décidée de la 012 (2026-10-27) :** la 012-D2 (au Terminé), puis :
 
 
-- **049** accueil retrouvé au retour (recherche, vue colonnes) ; ne pas réutiliser la clé
-  `vue_kanban`.
 - **Test de rendu des écrans** (Robolectric ou émulateur en CI) : le bandeau caché de la 055
   a échappé aux tests qui lisent les sources.
 - **Photos de placette et de plant** : spec et ADR 0007 amendées, validées par Pascal
@@ -177,8 +177,6 @@ _En attente sous le plafond humain (3 PR en revue)._
   précédée des mesures sur appareil de la spec § 10, point 10 (`.nomedia`, boussole tenue
   verticale, masquage de la position, poids). Hors code, Pascal : ajouter les photos à
   l'information des salariés (ADR 0005).
-- **Plants anciens dessinés** sur le plan de la placette (décision 8 de la 012-B), mission
-  à part.
 - **Tranche 3** : règle « date incohérente » (travaux sur une plantation plus âgée que
   l'itinéraire), avec le relevé des interventions (Pascal, PR #106) ; son test attend la date de
   plantation et l'itinéraire dans la tournée (report décidé par Pascal le 2026-10-28, PR #117).
@@ -188,9 +186,14 @@ _En attente sous le plafond humain (3 PR en revue)._
   comptes de Couchey contre QGIS (029) ; **essai au soleil** de la palette, le même que celui de la 063 au Validé (ADR 0008 : badge
   du fix, texte orange, pastilles sur ortho claire, marqueur noir de la position ; le bouton
   « Retour » est devenu la flèche du bandeau), en clair et en sombre. Chaque essai au
-  journal.
+  journal. _Couverts par l'essai du 2026-11-11 (au Terminé) : APK, import, guidage sur le terrain. **Manquent** :
+  restauration de `exemple-v1.sursync`, comptes contre QGIS, essai au soleil, test des dix secondes, ortho en mode avion._
 
 ## Terminé
+
+- **Essai en forêt du 2026-11-11** (Pascal) : réussi (« Oui c'est fait », « Oui ça marche », rapporté le 2026-12-29), sans
+  mesure chiffrée. Couvre le contrôle sur le terrain (carte v0.7.67) et APK, import, guidage (carte « terrain » du bilan).
+- **392** accueil retrouvé (ancienne 049), plants anciens sur le plan, versions calendaires : PR en revue.
 
 - **106** liste de contrôle avant relecture (`archiviste`, deux reprises, PR #176, 3cf605a) : `pilotage/liste-de-controle.md`, six points reliés à des incidents du journal, inscrite dans `CLAUDE.md` (décision de Pascal) ; point 7 (rubrique au plan) ajouté par la 105.
 - **105** docs au niveau de la v0.7.126 (`archiviste`, une reprise, PR #178, 054ac67) : README et spec avec version couverte, ADR 0003 corrigé par ajout daté, `equipe.md` de la 082 à la 106, bac à sable trié (5 retraits prouvés, le reste daté).
@@ -367,6 +370,9 @@ _En attente sous le plafond humain (3 PR en revue)._
 ## Abandonné
 
 _Avec la raison, en une ligne._
+
+- 2026-12-29 : **107** secrets dans l'environnement « release » (PR #182 fermée) : coffre abandonné par Pascal, même
+  réglage que les deux autres applications.
 
 - 2026-11-06 : **093** rendre les points hors forêt : abandonnée sans PR ; Pascal garde le refus (`PointHorsForet`) et
   fait essayer sur une tournée à la Colombière (Dijon).

@@ -39,6 +39,12 @@ jobs:
           python3 scripts/verifier_titre_release.py
           python3 scripts/test_verifier_titre_release.py
 
+      # Mission 392 : une version stable doit être égale à l'entrée de tête de CHANGELOG.md.
+      - name: Version du dépôt et journal des versions
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_version_stable.py'
+          python3 scripts/version_stable.py < /dev/null
+
       - name: Commande de tests du projet (.claude/test-command)
         # La commande est lue dans le fichier, seule source (ADR 0004).
         run: sh -c "$(cat .claude/test-command) --no-daemon"
