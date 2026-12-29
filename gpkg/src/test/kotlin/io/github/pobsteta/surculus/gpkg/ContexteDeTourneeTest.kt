@@ -1,5 +1,6 @@
 package io.github.pobsteta.surculus.gpkg
 
+import io.github.pobsteta.surculus.core.geo.PointLambert93
 import io.github.pobsteta.surculus.core.placette.EtatDsf
 import io.github.pobsteta.surculus.core.placette.Observation
 import io.github.pobsteta.surculus.core.placette.UuidPlacette
@@ -69,5 +70,16 @@ class ContexteDeTourneeTest {
         assertEquals(EtatDsf.ATTEINT, (un.observation as Observation.Observe).etat, "le contrôle le plus récent l'emporte")
         assertNull(l.first { it.uuid == UuidPlant("pl-2") }.observation)
         assertTrue(ContexteDeTournee.de(avecPlants).plantsAnterieurs.isNotEmpty())
+    }
+
+    @Test
+    fun `la position d'un plant de l'aller arrive a la session, absente elle reste absente`() {
+        val t = tournee()
+        val p = TourneeDeTest.placetteUuid(0)
+        val ici = PointLambert93(TourneeDeTest.centre(0).xMetres + 2.0, TourneeDeTest.centre(0).yMetres - 1.0) // x = Est, y = Nord, m
+        val l = ContexteDeTournee.plantsAnterieurs(
+            t.copy(plants = listOf(PlantLu("pl-1", p, 1, null, false, null, ici), PlantLu("pl-2", p, 2, null, false, null, null))),
+        ).getValue(UuidPlacette(p))
+        assertEquals(listOf(ici, null), l.map { it.position })
     }
 }

@@ -10,8 +10,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, un groupe par commit : la release attend la CI de chaque commit, aucune ne doit être annulée.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-test:
@@ -38,6 +39,12 @@ jobs:
         run: |
           python3 scripts/verifier_titre_release.py
           python3 scripts/test_verifier_titre_release.py
+
+      # Mission 392 : une version stable doit être égale à l'entrée de tête de CHANGELOG.md.
+      - name: Version du dépôt et journal des versions
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 scripts/version_stable.py < /dev/null
 
       - name: Commande de tests du projet (.claude/test-command)
         # La commande est lue dans le fichier, seule source (ADR 0004).

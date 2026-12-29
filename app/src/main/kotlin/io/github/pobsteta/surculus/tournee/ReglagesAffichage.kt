@@ -17,8 +17,8 @@ const val URL_LICENCES = "https://github.com/pobsteta/surculus/blob/main/docs/de
 const val PLEIN_ECRAN_PAR_DEFAUT = false
 
 /**
- * Ligne « Version … » de la boîte « À propos » : [versionName] est celui du paquet installé (release : `0.7.41` ;
- * fumée : `0.7.41-fumee`). Absent ou vide : on le dit, on n'invente pas de numéro.
+ * Ligne « Version … » de la boîte « À propos » : [versionName] est celui du paquet installé (release : `2026.12.1` ;
+ * fumée : `2026.12.1-fumee`). Absent ou vide : on le dit, on n'invente pas de numéro.
  */
 fun texteVersion(versionName: String?): String =
     versionName?.trim()?.takeIf { it.isNotEmpty() }?.let { "Version $it" } ?: "Version inconnue"
@@ -42,7 +42,13 @@ class ReglagesAffichage(private val magasin: MagasinAffichage) {
         get() = ChoixTheme.depuis(magasin.lireTexte(CLE_THEME))
         set(v) = magasin.ecrireTexte(CLE_THEME, v.name)
 
+    /** Vue en colonnes de l'accueil (mission 392). Pas la clé `vue_kanban`, reste d'avant la 050, ignoré exprès. */
+    var modeColonnes: Boolean
+        get() = magasin.lireBooleen(CLE_COLONNES, false)
+        set(v) = magasin.ecrireBooleen(CLE_COLONNES, v)
+
     private companion object {
+        const val CLE_COLONNES = "vue_colonnes"
         const val CLE_PLEIN_ECRAN = "plein_ecran"
         const val CLE_THEME = "theme"
     }

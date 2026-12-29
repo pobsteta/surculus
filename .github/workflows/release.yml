@@ -1,84 +1,146 @@
 name: Release
 
-# Chaque fusion dans main : version SemVer calculée depuis les commits conventionnels,
-# tests et contrôle 16 Ko, APK release signé, puis tag vX.Y.Z et release GitHub.
-# Repris de Marculus (arbitrage de Pascal, 2026-10-16) avec deux décisions de Pascal :
-#  - pas d'APK sans clé de signature : sans secrets, la release part avec ses notes, sans APK ;
-#  - première version v0.1.0 automatique quand aucun tag « v* » n'existe.
-# Deux jobs : « construire » exécute le code du dépôt en lecture seule ; « publier » a le droit
-# d'écrire (tag, release), ne fait ni checkout ni Gradle. Le tag n'est posé qu'après des tests verts.
+# Publication sur décision (mission 392, règle de nemeton) : la version est dans `version.properties`. `AAAA.M.N.9000` :
+# la fusion ne publie rien. `AAAA.M.N` égale à l'entrée de tête de CHANGELOG.md : tests, contrôle 16 Ko, APK release
+# signé, puis tag vAAAA.M.N et release GitHub, une seule fois. Voir docs/publier.md.
+#  - pas d'APK sans clé de signature : sans secrets, la release part avec ses notes, sans APK.
+# Trois jobs : « decider » lit la version et les tags ; « construire » exécute le code du dépôt en lecture seule ;
+# « publier » a le droit d'écrire (tag, release), ne fait ni checkout ni Gradle. Le tag n'est posé qu'après des tests verts.
+# Déclenché par la fin de « CI » ou d'« Import sommieR » sur un push de main ; les deux doivent être verts sur ce commit.
+# Partout « head_sha » : avec « workflow_run », le commit du contexte n'est pas le commit testé.
+# Ne pas renommer ce fichier : versionCode vient de run_number, compté par workflow.
 on:
-  push:
+  workflow_run:
+    workflows: [ "CI", "Import sommieR" ]
+    types: [ completed ]
     branches: [ main ]
 
 permissions: {}
 
-# Une seule release à la fois. Si deux fusions arrivent pendant qu'une release tourne, GitHub
-# n'en garde qu'une en attente (la plus récente) et annule l'autre : voir docs/publier.md.
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
+  decider:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publier: ${{ steps.version.outputs.publier == 'true' && steps.ci.outputs.verts == 'true' }}
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.version.outputs.notes }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: CI et import sommieR verts sur ce commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          verts=true
+          for f in ci.yml import-sommier.yml; do
+            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$f/runs?head_sha=$SHA&event=push&branch=main&per_page=1" --jq '.workflow_runs[0].conclusion // ""')
+            if [ "$c" != success ]; then echo "$f n'est pas vert sur $SHA (« $c »)."; verts=false; fi
+          done
+          echo "verts=$verts" >> "$GITHUB_OUTPUT"
+
+      - name: Lire la version et décider de publier
+        id: version
+        run: |
+          git tag --list 'v*' | python3 scripts/version_stable.py "$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"
+          if [ -f "$RUNNER_TEMP/notes.md" ]; then
+            fin="NOTES_$(openssl rand -hex 8)"
+            { echo "notes<<$fin"; cat "$RUNNER_TEMP/notes.md"; echo "$fin"; } >> "$GITHUB_OUTPUT"
+          fi
+
   construire:
+    needs: decider
+    if: needs.decider.outputs.publier == 'true'
+    # Une seule construction de release à la fois ; les fusions qui ne publient rien n'occupent pas la file.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
-      new_tag: ${{ steps.version.outputs.new_tag }}
+      publier: ${{ steps.tag.outputs.publier }}
+      new_tag: v${{ needs.decider.outputs.version }}
       signe: ${{ steps.cle.outputs.signe }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      # Aucun tag « v* » : première version v0.1.0 (custom_tag). Sinon, calcul normal.
-      - name: Chercher un tag existant
-        id: existant
+      - name: Le tag est-il encore libre ? (file obtenue)
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.decider.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          if [ -n "$(git tag --list 'v*')" ]; then
-            echo "premiere=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "premiere=true" >> "$GITHUB_OUTPUT"
-            echo "Aucun tag v* : première version v0.1.0."
+          set -euo pipefail
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          libre=true
+          if grep -qxF "refs/tags/$TAG" <<< "$refs"; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+            releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+            if [ "$commit" != "$SHA" ]; then
+              echo "::warning::Le tag $TAG est déjà sur $commit : rien n'est publié pour $SHA."
+              libre=false
+            elif grep -qxF "$TAG" <<< "$releases"; then
+              echo "Release $TAG déjà publiée."
+              libre=false
+            fi
           fi
+          echo "publier=$libre" >> "$GITHUB_OUTPUT"
 
-      # feat: -> mineur · fix: -> patch · ! ou BREAKING CHANGE -> majeur · sinon -> patch.
-      - name: Calculer la version (sans poser le tag)
-        id: version
-        uses: mathieudutour/github-tag-action@a22cf08638b34d5badda920f9daf6e72c477b07b # v6.2
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          default_bump: patch
-          release_branches: main
-          tag_prefix: v
-          custom_tag: ${{ steps.existant.outputs.premiere == 'true' && '0.1.0' || '' }}
-          dry_run: true
+      - name: versionCode au-dessus de la dernière release classique (v0.9.1 = 159)
+        id: plancher
+        if: steps.tag.outputs.publier == 'true'
+        env:
+          NUMERO: ${{ github.run_number }}
+        run: |
+          [ "$NUMERO" -gt 159 ] || { echo "versionCode $NUMERO : il doit dépasser 159." >&2; exit 1; }
 
       - name: Configurer JDK 21
+        if: steps.tag.outputs.publier == 'true'
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Configurer le SDK Android
+        if: steps.tag.outputs.publier == 'true'
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           # build-tools fournit zipalign pour le contrôle 16 Ko.
           packages: platform-tools build-tools;36.0.0
 
       - name: Configurer Gradle
+        if: steps.tag.outputs.publier == 'true'
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
       # La release ne part que si les tests et le contrôle 16 Ko sont verts.
       - name: Commande de tests du projet (.claude/test-command)
+        if: steps.tag.outputs.publier == 'true'
         run: sh -c "$(cat .claude/test-command) --no-daemon"
 
       - name: Contrôle des pages de 16 Ko (APK debug des tests)
+        if: steps.tag.outputs.publier == 'true'
         run: bash scripts/verifier-16ko.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Préparer la clé de signature release
+        if: steps.tag.outputs.publier == 'true'
         id: cle
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
@@ -102,9 +164,8 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          VERSION: ${{ steps.version.outputs.new_version }}
           NUMERO: ${{ github.run_number }}
-        run: ./gradlew :app:assembleRelease --no-daemon "-PappVersionName=$VERSION" "-PappVersionCode=$NUMERO"
+        run: ./gradlew :app:assembleRelease --no-daemon "-PappVersionCode=$NUMERO"
 
       - name: Contrôle des pages de 16 Ko (APK release)
         if: steps.cle.outputs.signe == 'true'
@@ -117,12 +178,14 @@ jobs:
       # n'éprouve pas R8 sur ces classes ni sur la bibliothèque standard Kotlin). La release ne part pas s'il échoue.
       # Limite assumée : x86_64 seulement, le chemin ARM n'est jamais exécuté ici (Pascal l'essaie sur téléphone).
       - name: Activer KVM (émulateur)
+        if: steps.tag.outputs.publier == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
       - name: Essai de fumée de l'APK release sur émulateur (écrire puis relire une tournée)
+        if: steps.tag.outputs.publier == 'true'
         # v2.38.0, épinglée par SHA (commit du tag annoté).
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         env:
@@ -130,7 +193,6 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-          VERSION: ${{ steps.version.outputs.new_version }}
           NUMERO: ${{ github.run_number }}
         with:
           api-level: 34
@@ -141,14 +203,15 @@ jobs:
           # Gradle rend « réussi » une instrumentation qui plante avant le premier test (0 test joué) : on exige
           # donc au moins un test joué et aucun échec dans le rapport.
           script: |
-            ./gradlew :app:connectedFumeeAndroidTest --no-daemon "-PappVersionName=$VERSION" "-PappVersionCode=$NUMERO"
+            ./gradlew :app:connectedFumeeAndroidTest --no-daemon "-PappVersionCode=$NUMERO"
             bash scripts/verifier-fumee.sh app/build/outputs/androidTest-results/connected/fumee
 
       - name: Préparer l'APK, les notes et le résumé
+        if: steps.tag.outputs.publier == 'true'
         env:
-          TAG: ${{ steps.version.outputs.new_tag }}
+          TAG: v${{ needs.decider.outputs.version }}
           SIGNE: ${{ steps.cle.outputs.signe }}
-          CHANGELOG: ${{ steps.version.outputs.changelog }}
+          CHANGELOG: ${{ needs.decider.outputs.notes }}
         run: |
           mkdir dist
           {
@@ -168,28 +231,57 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.tag.outputs.publier == 'true'
         with:
           name: release
           path: dist/
           if-no-files-found: error
 
   publier:
-    needs: construire
+    needs: [ decider, construire ]
+    if: needs.construire.outputs.publier == 'true'
+    concurrency:
+      group: release-publication
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     # Seul droit d'écriture du workflow ; pas de checkout, pas de Gradle.
     permissions:
       contents: write
     steps:
+      - name: Revérifier le tag juste avant de publier
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.decider.outputs.version }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')
+          libre=true
+          if grep -qxF "refs/tags/$TAG" <<< "$refs"; then
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+            releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+            if [ "$commit" != "$SHA" ]; then
+              echo "::warning::Le tag $TAG est déjà sur $commit : rien n'est publié pour $SHA."
+              libre=false
+            elif grep -qxF "$TAG" <<< "$releases"; then
+              echo "Release $TAG déjà publiée."
+              libre=false
+            fi
+          fi
+          echo "publier=$libre" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release
           path: dist
 
       - name: Créer le tag et la release GitHub
+        if: steps.tag.outputs.publier == 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ needs.construire.outputs.new_tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
           name: ${{ needs.construire.outputs.new_tag }}
           body_path: dist/notes.md
           files: dist/*.apk

@@ -112,7 +112,9 @@ fun EcranTournees(
     var message by remember { mutableStateOf<MessageTournees?>(null) }
     var recherche by rememberSaveable { mutableStateOf("") }
     var voirRendues by rememberSaveable { mutableStateOf(false) }
-    var modeColonnes by rememberSaveable { mutableStateOf(false) }
+    // Mission 392 : la vue est un réglage gardé ; la recherche et le filtre ne survivent pas à un redémarrage.
+    val reglagesAffichage = remember { DepotTournees.reglagesAffichage(ctx) }
+    var modeColonnes by remember { mutableStateOf(reglagesAffichage.modeColonnes) }
     var saisies by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var statuts by remember { mutableStateOf<Map<String, EtatKanban>>(emptyMap()) }
     var occupe by remember { mutableStateOf(false) }
@@ -167,7 +169,10 @@ fun EcranTournees(
             onParametres = onParametres,
             modeColonnes = modeColonnes,
             onAPropos = { aPropos = true },
-            onBasculerVue = { modeColonnes = !modeColonnes },
+            onBasculerVue = {
+                modeColonnes = !modeColonnes
+                reglagesAffichage.modeColonnes = modeColonnes
+            },
         )
         Column(Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))

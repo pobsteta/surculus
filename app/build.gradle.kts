@@ -67,9 +67,10 @@ android {
         applicationId = "io.github.pobsteta.surculus"
         minSdk = 26
         targetSdk = 36
-        // Version injectée par la CI (-PappVersionName / -PappVersionCode) ; valeurs de repli en local.
+        // Nom de version : `version.properties`, seule source (mission 392). Numéro : injecté par la CI
+        // (-PappVersionCode, numéro du lancement de la release, toujours croissant) ; 1 en local.
         versionCode = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (project.findProperty("appVersionName") as String?) ?: "0.1.0"
+        versionName = rootProject.file("version.properties").readLines().first { it.startsWith("version=") }.substringAfter("=")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // ABI embarquées (arbitrage de Pascal, 2026-10-16) : téléphones 64 et 32 bits ARM, émulateur

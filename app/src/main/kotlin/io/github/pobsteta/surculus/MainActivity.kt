@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -101,6 +102,8 @@ class MainActivity : ComponentActivity() {
                     var nav by rememberSaveable(
                         stateSaver = listSaver(save = { it.enListe() }, restore = { EtatNavigation.depuisListe(it) }),
                     ) { mutableStateOf(EtatNavigation()) }
+                    // Mission 392 : l'accueil quitté pour une tournée ou les Paramètres retrouve recherche, filtre et défilement.
+                    val accueil = rememberSaveableStateHolder()
                     // Icônes des barres système : barre d'état claire sous le bandeau vert, présent sur tous les écrans
                     // (carte et guidage compris, mission 055), dans les deux thèmes, comme Marculus ; barre de navigation
                     // selon le thème.
@@ -188,10 +191,12 @@ class MainActivity : ComponentActivity() {
                                 onRestauration = { nav = nav.ouvrirRestauration() },
                                 onRetour = { nav = nav.retour() ?: nav },
                             )
-                            Destination.TOURNEES -> EcranTournees(
-                                onOuvrir = { nav = nav.ouvrirTournee(it) },
-                                onParametres = { nav = nav.ouvrirParametres() },
-                            )
+                            Destination.TOURNEES -> accueil.SaveableStateProvider("accueil") {
+                                EcranTournees(
+                                    onOuvrir = { nav = nav.ouvrirTournee(it) },
+                                    onParametres = { nav = nav.ouvrirParametres() },
+                                )
+                            }
                         }
                     }
                 }

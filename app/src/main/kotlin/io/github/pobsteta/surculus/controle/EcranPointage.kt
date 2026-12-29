@@ -7,6 +7,7 @@
  */
 package io.github.pobsteta.surculus.controle
 
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -180,7 +181,8 @@ fun VuePointerEcran(
 /**
  * Le plan des plants autour du piquet, à l'échelle, nord en haut : le cercle de la placette, le piquet au centre, chaque
  * plant par la forme et la couleur de son état (pas encore dit : petit disque neutre), le plant courant cerné. Toucher un
- * plant le choisit. Les plants d'un passage précédent ne sont pas dessinés : la mention en petit le dit.
+ * plant le choisit. Un plant d'un passage précédent porte en plus un carré (la forme, pas la couleur seule) ; les mentions
+ * en petit disent la légende et les plants non dessinés.
  */
 @Composable
 fun PlanCanvas(plan: PlanPlants, onChoisir: (UuidPlant) -> Unit, modifier: Modifier = Modifier) {
@@ -212,13 +214,23 @@ fun PlanCanvas(plan: PlanPlants, onChoisir: (UuidPlant) -> Unit, modifier: Modif
                     val centre = Offset(px.x, px.y)
                     if (plant.etat != null) dessinerEtat(plant.etat, centre, pastille, sombre)
                     else drawCircle(neutre, radius = pastille / 5f, center = centre)
+                    if (plant.ancien) {
+                        val demi = pastille * 0.55f
+                        drawRect(neutre, Offset(centre.x - demi, centre.y - demi), Size(demi * 2, demi * 2), style = Stroke(width = 1.5.dp.toPx()))
+                    }
                     if (plant.courant) drawCircle(neutre, radius = pastille * 0.8f, center = centre, style = Stroke(width = 3.dp.toPx()))
-                    drawText(mesure, plant.numero.toString(), Offset(centre.x + pastille * 0.5f, centre.y - pastille * 0.9f), style = styleNumero)
+                    drawText(mesure, plant.numero.toString(), Offset(centre.x + pastille * (if (plant.ancien) 0.65f else 0.5f), centre.y - pastille * (if (plant.ancien) 1.15f else 0.9f)), style = styleNumero)
                 }
             }
             Text(stringResource(R.string.controle_plan), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (plan.plants.any { it.ancien }) {
+                Text(stringResource(R.string.controle_plan_legende_ancien), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (plan.nonDessines > 0) {
                 Text(stringResource(R.string.controle_plants_anciens, plan.nonDessines), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (plan.tropLoin > 0) {
+                Text(stringResource(R.string.controle_plants_loin, plan.tropLoin, (PlanPlants.RAYONS_MAX * plan.rayonM).roundToInt()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

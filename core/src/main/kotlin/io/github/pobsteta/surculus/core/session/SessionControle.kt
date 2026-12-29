@@ -72,6 +72,8 @@ data class PlantAnterieur(
     val remplace: UuidPlant?,
     /** Dernier état observé au passage précédent, `null` s'il n'en a pas. */
     val observation: Observation?,
+    /** Position lue dans la couche `plants` de la tournée (Lambert-93) ; pour le plan seulement, jamais exportée. */
+    val position: PointLambert93? = null,
 )
 
 /** Ce que la session sait de la tournée ouverte. */
@@ -183,6 +185,10 @@ data class PlantSession(
     val remplaceAvant: Boolean,
     /** Au contact de la végétation, noté aujourd'hui ; `null` : pas noté. */
     val auContact: Boolean? = null,
+    /** Pointé à un passage précédent (venu de l'aller, ou pointé un autre jour). */
+    val ancien: Boolean = false,
+    /** Position d'un plant de l'aller : le dessine sur le plan sans en faire un pointage du jour. */
+    val positionAnterieure: PointLambert93? = null,
 )
 
 /** Numéros, dans l'ordre, des plants actifs (non remplacés par un regarni) sans état ni « non observé » dit aujourd'hui (mission 095). */
@@ -690,6 +696,8 @@ class SessionControle private constructor(
                 position = p?.let { PointLambert93(it.x, it.y) }, duJour = duJourObs,
                 precedent = precedentJournal ?: a?.observation, remplaceAvant = uuid in remplacesAvant,
                 auContact = mes.firstOrNull { it.second.controleUuid == duJourUuid }?.second?.auContact,
+                ancien = p == null || parControle[p.controleUuid]?.let { LocalDate.parse(it.jourCivil).isBefore(jour) } == true,
+                positionAnterieure = if (p == null) a?.position else null,
             )
         }
         val tous = (anterieurs.map { it.uuid } + pointages.map { UuidPlant(it.first.objetUuid) }).distinct()

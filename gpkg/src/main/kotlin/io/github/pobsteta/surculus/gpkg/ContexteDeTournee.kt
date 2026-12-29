@@ -57,6 +57,7 @@ object ContexteDeTournee {
                 PlantAnterieur(
                     UuidPlant(p.uuid), p.numero, p.essence, p.remplaceUuid?.let(::UuidPlant),
                     e?.let { (Observations.valider(it.etat, it.causeGroupe, it.causeDetail, it.hauteurCm) as? Verdict.Accepte)?.valeur },
+                    p.position,
                 )
             }
         }
