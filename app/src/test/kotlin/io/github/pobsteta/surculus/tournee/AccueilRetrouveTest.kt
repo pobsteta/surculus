@@ -7,7 +7,11 @@
  */
 package io.github.pobsteta.surculus.tournee
 
-import android.os.Bundle
+import io.github.pobsteta.surculus.gpkg.RenduTournee
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
@@ -39,39 +43,65 @@ class AccueilRetrouveTest {
         regle.waitUntil(20_000) { regle.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun poserUneTournee() {
-        val dossier = File(DepotTournees.racine(RuntimeEnvironment.getApplication()), "essai-392").also { it.mkdirs() }
+    private fun poser(id: String, rendue: Boolean) {
+        val dossier = File(DepotTournees.racine(RuntimeEnvironment.getApplication()), id).also { it.mkdirs() }
         File("../gpkg/src/test/resources/modele/travaux-sommier-0.31.1.gpkg").copyTo(File(dossier, "travaux.gpkg"), overwrite = true)
+        if (rendue) File(dossier, RenduTournee.MARQUE).writeText("{}")
     }
 
-    private fun texte(t: String): SemanticsNodeInteraction = regle.onNode(hasText(t, substring = true))
-    private fun champ() = regle.onNode(hasSetTextAction())
-    private fun recherche() = champ().fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+    private fun attendre(t: String) = regle.waitUntil(20_000) { regle.onAllNodes(hasText(t, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
-    @Test
-    fun `recherche, filtre et vue retrouves au retour d'une tournee, la vue seule apres redemarrage`() {
-        poserUneTournee()
-        demarrer()
-        champ().performTextInput("e")
-        // La tournée d'essai n'est pas rendue : on l'ouvre d'abord, puis on coche « Rendues » au second tour.
-        regle.waitUntil(20_000) { regle.onAllNodes(hasText("contrôle", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        regle.onAllNodes(hasText("contrôle", substring = true))[0].performClick()
+    private fun ouvrirPuisRevenir(rang: Int) {
+        regle.onAllNodes(hasText("contrôle", substring = true))[rang].performClick()
         regle.waitForIdle()
         champ().assertDoesNotExist()
         activite.get().onBackPressedDispatcher.onBackPressed()
-        regle.waitForIdle()
         regle.waitUntil(20_000) { regle.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals("e", recherche())
-
-        texte("Rendues (").performClick()
-        texte("✓").assertIsDisplayed()
-        regle.onNode(androidx.compose.ui.test.hasContentDescription("Vue Kanban")).performClick()
         regle.waitForIdle()
+    }
 
+    private fun defilement(): Float =
+        regle.onNode(hasScrollToIndexAction()).fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+
+    private fun texte(t: String): SemanticsNodeInteraction = regle.onNode(hasText(t, substring = true))
+    private fun champ() = regle.onNode(hasSetTextAction())
+    private fun recherche() = champ().fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+
+    @Test
+    fun `recherche, filtre et vue retrouves au retour d'une tournee, la vue seule apres redemarrage`() {
+        poser("essai-ouverte", rendue = false)
+        poser("essai-rendue", rendue = true)
+        demarrer()
+        champ().performTextInput("e")
+        attendre("Rendues (1)")
+        texte("Rendues (").performClick() // le filtre est coché AVANT d'ouvrir la tournée
+        texte("✓").assertIsDisplayed()
+
+        ouvrirPuisRevenir(0)
+        assertEquals("e", recherche())
+        attendre("✓")
+        texte("✓").assertIsDisplayed()
+
+        regle.onNode(hasContentDescription("Vue Kanban")).performClick()
+        regle.waitForIdle()
         activite.pause().stop().destroy()
         demarrer()
         assertEquals("", recherche())
         texte("Rendues (").assertDoesNotExist() // vue en colonnes retrouvée : la puce n'y est pas
+    }
+
+    @Test
+    fun `le defilement de la liste est retrouve au retour d'une tournee`() {
+        repeat(20) { poser("essai-%02d".format(it), rendue = false) }
+        demarrer()
+        attendre("contrôle")
+        regle.onNode(hasScrollToIndexAction()).performScrollToIndex(12)
+        regle.waitForIdle()
+        val avant = defilement()
+        org.junit.Assert.assertTrue("la liste a défilé", avant > 0f)
+        ouvrirPuisRevenir(1)
+        attendre("contrôle")
+        org.junit.Assert.assertEquals(avant, defilement(), 0.5f)
     }
 
     private fun assertEquals(a: String, b: String) = org.junit.Assert.assertEquals(a, b)

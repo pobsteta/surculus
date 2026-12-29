@@ -34,6 +34,7 @@ class VersionDuDepotTest {
     @Test
     fun `une fusion ne publie que sur decision, et la signature ne change pas`() {
         assertTrue("scripts/version_stable.py" in release)
+        assertTrue(Regex("(?m)^name: Release$").containsMatchIn(release))
         assertTrue("if: needs.decider.outputs.publier == 'true'" in release)
         for (s in listOf("RELEASE_KEYSTORE_BASE64", "RELEASE_KEYSTORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")) {
             assertTrue("secrets.$s" in release, s)

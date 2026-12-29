@@ -15,13 +15,18 @@ de Pascal le même jour (a et b ci-dessous).
 
 ## Ce qui se passe à chaque fusion dans `main`
 
-`release.yml` a trois jobs, `permissions: {}` au niveau du workflow.
+`release.yml` (« Release ») part quand « CI » ou « Import sommieR » finit avec succès sur un push de `main`, et travaille sur
+le commit testé (`head_sha`). Trois jobs, `permissions: {}` au niveau du workflow.
 
-1. **`decider`** (lecture seule) : lit la version et les tags (`scripts/version_stable.py`). Version `.9000` ou déjà
-   étiquetée : rien d'autre ne tourne.
-2. **`construire`** (lecture seule) : `.claude/test-command`, contrôle 16 Ko, APK release signé si les secrets sont là,
-   essai de fumée ; dépose les notes (l'entrée du journal) et l'APK.
-3. **`publier`** (`contents: write`, ni checkout ni Gradle) : crée le tag et la release. Tests rouges : ni tag ni release.
+1. **`decider`** (lecture seule) : exige les **deux** workflows verts sur ce commit, puis lit la version
+   (`scripts/version_stable.py`). Version `.9000` ou CI pas verte : rien d'autre ne tourne.
+2. **`construire`** (lecture seule, une à la fois) : revérifie le tag une fois la file obtenue, puis `versionCode` > 159,
+   `.claude/test-command`, contrôle 16 Ko, APK release signé si les secrets sont là, essai de fumée.
+3. **`publier`** (`contents: write`, ni checkout ni Gradle) : revérifie le tag, puis crée le tag et la release.
+
+Tag absent : publier. Tag sur ce commit sans release : la créer. Release déjà là : rien. Tag sur un autre commit : rien,
+avec un `::warning::`. Ne pas renommer `release.yml` : `versionCode` vient de `run_number`, compté par workflow.
+Relancer un ancien lancement garde son ancien `run_number`.
 
 `badges.yml` rejoue les tests de `:core` et `:gpkg` avec JaCoCo et pousse le badge de couverture
 sur la branche **`badges`** (jamais sur `main`). `ci.yml` reste en lecture seule.
@@ -41,7 +46,8 @@ de commit restent conventionnels mais ne fixent plus la version.
 
 ## Deux fusions pendant qu'une release tourne
 
-Seul `construire` est dans le groupe de concurrence `release` : les fusions qui ne publient rien ne prennent pas la file.
+`construire` puis `publier` passent chacun par leur file, et le tag est revérifié dans les deux. GitHub ne garde qu'un
+lancement en attente par file : de deux publications en attente, la plus ancienne est annulée.
 
 ## Ce que Pascal doit faire pour la clé
 

@@ -140,7 +140,7 @@ façon de garder, après 2027, des mises à jour sans « mode avancé ». C'est 
 |---|---|---|---|
 | 1, de travail | Poste de Pascal, `~/.android-keys/` (droits 600), journal 2026-10-16 | Pascal | 2026-10-16 |
 | 2, de secours | Clé USB, **hors du bâtiment du poste** ; l'adresse n'est pas écrite ici (décision 5) | Pascal | 2026-11-10 |
-| 3, de signature seule | Secret GitHub `RELEASE_KEYSTORE_BASE64` (à déplacer dans l'environnement « release », décision 1), **illisible par l'interface et l'API, lisible par un workflow qui le reçoit** | Le workflow `release.yml` | 2026-10-16 |
+| 3, de signature seule | Secret GitHub `RELEASE_KEYSTORE_BASE64` (secret du dépôt ; coffre abandonné le 2026-12-29), **illisible par l'interface et l'API, lisible par un workflow qui le reçoit** | Le workflow `release.yml` | 2026-10-16 |
 
 Seules les copies 1 et 2 comptent comme sauvegarde. Les mots de passe (`RELEASE_KEYSTORE_PASSWORD`,
 `RELEASE_KEY_PASSWORD`) et l'alias (`RELEASE_KEY_ALIAS`) sont détenus par **Pascal seul**.
@@ -217,8 +217,8 @@ installée. On publie une **autre application**, installée à côté.
 
 ## Distribution : ce que l'on retient, ce que l'on écarte
 
-Distribution actuelle : à chaque fusion dans `main`, `release.yml` signe l'APK, le dépose sur la release
-GitHub ; le forestier le télécharge et l'installe (`README.md` l. 42-45, Android 8.0 ou plus récent).
+Distribution actuelle : à chaque version publiée (PR qui pose un numéro stable, puis CI verte), `release.yml` signe
+l'APK, le dépose sur la release GitHub ; le forestier le télécharge et l'installe (`README.md` l. 42-45, Android 8.0 ou plus récent).
 
 | Voie | Décision | Raison |
 |---|---|---|

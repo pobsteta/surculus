@@ -2,7 +2,8 @@
 
 Source unique : `version.properties`. `AAAA.M.N` se publie, `AAAA.M.N.9000` non. Une version stable doit être égale à
 l'entrée de tête de CHANGELOG.md. Les tags du dépôt sont lus sur l'entrée standard, un par ligne : une version déjà
-étiquetée ne repart pas, et N est le dernier rang du mois plus un. Sans tags fournis (entrée vide), N n'est pas vérifié.
+étiquetée n'est plus contrôlée sur son rang (release.yml regarde sur quel commit est le tag) ; sinon N est le dernier
+rang du mois plus un. Sans tags fournis (entrée vide), N n'est pas vérifié.
 """
 import re
 import sys
@@ -22,11 +23,9 @@ def decider(version, journal, tags):
     tete = entrees[0] if entrees else ""
     if tete.split(maxsplit=1)[:1] != [version]:
         raise ValueError(f"la version {version} diffère de l'entrée en tête de CHANGELOG.md")
-    if f"v{version}" in tags:
-        return False, ""
     mois, rang = trouve.group(1), int(trouve.group(2))
     rangs = [int(t.group(2)) for t in (STABLE.fullmatch(tag[1:]) for tag in tags if tag.startswith("v")) if t and t.group(1) == mois]
-    if tags and rang != max(rangs, default=0) + 1:
+    if tags and f"v{version}" not in tags and rang != max(rangs, default=0) + 1:
         raise ValueError(f"version {version} : le rang attendu pour {mois} est {max(rangs, default=0) + 1}")
     return True, tete.partition("\n")[2].strip() + "\n"
 

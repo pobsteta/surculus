@@ -13,8 +13,8 @@ class VersionStable(unittest.TestCase):
     def test_stable_egale_a_la_tete_publie_avec_ses_notes(self):
         self.assertEqual((True, "- deux\n"), decider("2026.12.2", JOURNAL, ["v0.9.1", "v2026.12.1"]))
 
-    def test_une_seule_fois(self):
-        self.assertEqual((False, ""), decider("2026.12.2", JOURNAL, ["v2026.12.1", "v2026.12.2"]))
+    def test_tag_deja_pose_le_workflow_tranche(self):
+        self.assertEqual((True, "- deux\n"), decider("2026.12.2", JOURNAL, ["v2026.12.1", "v2026.12.2"]))
 
     def test_le_rang_repart_a_un_chaque_mois(self):
         journal = "## 2027.1.1 (2027-01-02)\n\n- x\n"

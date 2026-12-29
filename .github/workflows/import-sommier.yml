@@ -22,8 +22,9 @@ env:
   SOMMIER_CI_PASSWORD: ci-ephemere
 
 concurrency:
-  group: import-sommier-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, un groupe par commit : la release attend la CI de chaque commit, aucune ne doit être annulée.
+  group: import-sommier-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   import-sommier:
