@@ -40,8 +40,18 @@ class BasculeVueTest {
         assertTrue(s.contains("onBasculerVue"), "le bouton de bascule reste dans la barre")
     }
 
-    @Test fun `la liste reste la vue d'ouverture`() {
-        assertTrue(Regex("""modeColonnes by rememberSaveable \{ mutableStateOf\(false\) \}""").containsMatchIn(source("tournee/EcranTournees.kt")))
+    /** Mission 392 : la vue est gardée ; sans réglage, c'est la liste, et l'ancienne clé `vue_kanban` est ignorée. */
+    @Test fun `la liste reste la vue d'ouverture tant que rien n'est choisi`() {
+        val booleens = mutableMapOf("vue_kanban" to true)
+        val r = ReglagesAffichage(object : MagasinAffichage {
+            override fun lireBooleen(cle: String, parDefaut: Boolean) = booleens[cle] ?: parDefaut
+            override fun ecrireBooleen(cle: String, valeur: Boolean) { booleens[cle] = valeur }
+            override fun lireTexte(cle: String): String? = null
+            override fun ecrireTexte(cle: String, valeur: String) {}
+        })
+        assertFalse(r.modeColonnes)
+        r.modeColonnes = true
+        assertTrue(r.modeColonnes)
     }
 
     @Test fun `Parametres n'a plus de case Vue Kanban`() {

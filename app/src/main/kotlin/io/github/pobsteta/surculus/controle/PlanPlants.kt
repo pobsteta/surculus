@@ -12,6 +12,7 @@ import io.github.pobsteta.surculus.core.placette.EtatDsf
 import io.github.pobsteta.surculus.core.placette.Observation
 import io.github.pobsteta.surculus.core.placette.UuidPlant
 import io.github.pobsteta.surculus.core.session.EtatSession
+import io.github.pobsteta.surculus.core.session.PlantSession
 import kotlin.math.hypot
 import kotlin.math.max
 
@@ -26,6 +27,8 @@ data class PlantSurPlan(
     /** État dit aujourd'hui ; `null` : pas encore dit (ou « non observé »). */
     val etat: EtatDsf?,
     val courant: Boolean,
+    /** Plant d'un passage précédent : marqué d'un carré. */
+    val ancien: Boolean = false,
 )
 
 /** Un point à dessiner, en pixels (origine en haut à gauche, y vers le bas). */
@@ -33,8 +36,9 @@ data class PointPixel(val x: Float, val y: Float)
 
 /**
  * Le plan des plants autour du piquet, **à l'échelle**, nord en haut (spec § 4.3). Fonction pure de l'état de la session :
- * le dessin ne fait que tracer ce qu'il reçoit. Les plants d'un passage précédent n'ont pas de position (la session ne la
- * porte pas) : ils ne sont **pas dessinés**, seulement comptés pour la mention en petit (décision de Pascal du 2026-10-27).
+ * le dessin ne fait que tracer ce qu'il reçoit. Les plants d'un passage précédent sont dessinés à la position de la couche
+ * `plants` de la tournée (mission 392). Sans position, ou à plus de [RAYONS_MAX] rayons du piquet, ils ne sont pas
+ * dessinés, seulement comptés pour la mention en petit.
  */
 data class PlanPlants(
     val plants: List<PlantSurPlan>,
@@ -42,6 +46,8 @@ data class PlanPlants(
     val rayonM: Double,
     /** Plants de la liste sans position, donc absents du plan. */
     val nonDessines: Int,
+    /** Plants de l'aller trop loin du piquet pour être dessinés sans écraser le plan. */
+    val tropLoin: Int = 0,
 ) {
     /** Demi-largeur du plan en mètres : le rayon, ou le plant le plus loin si un pointage hors rayon a été confirmé. */
     val etendueM: Double
@@ -69,18 +75,34 @@ data class PlanPlants(
         /** Un peu d'air autour du cercle de la placette. */
         const val MARGE = 1.15
 
-        fun depuis(etat: EtatSession, piquet: PointLambert93, rayonM: Double): PlanPlants {
-            val dessines = etat.plants.filter { it.position != null && !it.remplaceAvant }.map { p ->
+        /** Au-delà de ce nombre de rayons, la position d'un plant de l'aller n'est pas dessinée. */
+        const val RAYONS_MAX = 2.0
+
+        fun depuis(etat: EtatSession, piquet: PointLambert93, rayonM: Double): PlanPlants =
+            depuis(etat.plants, etat.courant, piquet, rayonM)
+
+        fun depuis(plants: List<PlantSession>, courant: UuidPlant?, piquet: PointLambert93, rayonM: Double): PlanPlants {
+            var sansPosition = 0
+            var tropLoin = 0
+            val dessines = plants.filter { !it.remplaceAvant }.mapNotNull { p ->
+                val position = p.position ?: p.positionAnterieure
+                if (position == null) {
+                    sansPosition++
+                    return@mapNotNull null
+                }
+                val est = position.xMetres - piquet.xMetres
+                val nord = position.yMetres - piquet.yMetres
+                // La limite ne vaut que pour l'aller : un pointage hors rayon confirmé sur le téléphone reste dessiné.
+                if (p.position == null && hypot(est, nord) > RAYONS_MAX * rayonM) {
+                    tropLoin++
+                    return@mapNotNull null
+                }
                 PlantSurPlan(
-                    uuid = p.uuid,
-                    numero = p.numero,
-                    estM = p.position!!.xMetres - piquet.xMetres,
-                    nordM = p.position!!.yMetres - piquet.yMetres,
-                    etat = (p.duJour as? Observation.Observe)?.etat,
-                    courant = p.uuid == etat.courant,
+                    uuid = p.uuid, numero = p.numero, estM = est, nordM = nord,
+                    etat = (p.duJour as? Observation.Observe)?.etat, courant = p.uuid == courant, ancien = p.ancien,
                 )
             }
-            return PlanPlants(dessines, rayonM, nonDessines = etat.plants.count { it.position == null && !it.remplaceAvant })
+            return PlanPlants(dessines, rayonM, sansPosition, tropLoin)
         }
     }
 }

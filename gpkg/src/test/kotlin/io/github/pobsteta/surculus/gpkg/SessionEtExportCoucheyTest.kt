@@ -66,11 +66,11 @@ class SessionEtExportCoucheyTest {
     private val essences = Essences(ExporterScenario.lireEssences())
 
     /** Journal en mémoire aux UUID valides (v4 déterministes), règles de projection de la spec § 5. */
-    private class JournalMemoire : JournalControle {
+    private class JournalMemoire(private val prefixe: String = "session-couchey") : JournalControle {
         class L(val uuid: String, val objet: String, val type: String, val valeur: String?, val remplace: String?)
         val lignes = ArrayList<L>()
         private var n = 0
-        override fun nouvelUuid(): String = UUID.nameUUIDFromBytes("session-couchey:${++n}".toByteArray()).toString()
+        override fun nouvelUuid(): String = UUID.nameUUIDFromBytes("$prefixe:${++n}".toByteArray()).toString()
         override fun saisir(objetUuid: String, type: String, valeur: String, operateur: String, remplaceUuid: String?, fix: FixSession?): String =
             nouvelUuid().also { lignes += L(it, objetUuid, type, valeur, remplaceUuid) }
         override fun annuler(uuidCible: String, operateur: String) {
@@ -174,6 +174,37 @@ class SessionEtExportCoucheyTest {
     private fun tourneeDeDepart(): Path {
         val d = Files.createDirectories(dossier.resolve("depart"))
         return TourneeDeTest.couchey(d, nom = "travaux.gpkg")
+    }
+
+    /** Mission 392 : la position des plants de l'aller sert au plan seulement ; l'export est le même avec et sans elle. */
+    @Test
+    fun `un second passage sur des plants anciens exporte la meme chose avec et sans leur position`() {
+        val depart = tourneeDeDepart()
+        val aller = dossier.resolve("aller.gpkg")
+        ExportTravaux.exporter(depart, aller, saisiesDuJournal(rejouer(depart), LecteurTournee.lire(depart)), "0.0.0-aller", Instant.parse(scenario.texte("exporte_le")!!), essences)
+        val tournee = LecteurTournee.lire(aller)
+        val avec = ContexteDeTournee.de(tournee).copy(operateur = scenario.texte("operateur")!!)
+        val sans = avec.copy(plantsAnterieurs = avec.plantsAnterieurs.mapValues { (_, l) -> l.map { it.copy(position = null) } })
+        val piquet = tournee.placettes.single { it.code == "P35-01" }.position!!
+        val lendemain = Instant.parse(scenario.texte("exporte_le")!!).plusSeconds(86_400)
+
+        fun passage(contexte: ContexteControle, nom: String): Map<String, List<String>> {
+            val journal = JournalMemoire("second-passage")
+            val ouverture = SessionControle.ouvrir(contexte, journal, Horloge(lendemain.toEpochMilli()), essences, Arrivee.Lambert93(piquet), "P35-01")
+            val s = (ouverture as OuvertureControle.Ouverte).session
+            val anciens = s.etat().plants
+            assertTrue(anciens.isNotEmpty() && anciens.all { it.ancien && it.position == null }, "jamais un pointage du jour")
+            assertEquals(contexte === avec, anciens.all { it.positionAnterieure != null })
+            anciens.forEach { assertTrue(s.choisir(it.uuid)); assertTrue(s.dire("sain") is SuiteSession.Fait) }
+            s.direBesoin("aucun"); s.direConcurrence("faible")
+            assertTrue(s.terminer() is SuiteSession.Fait)
+            val sortie = dossier.resolve(nom)
+            ExportTravaux.exporter(aller, sortie, SaisiesDuJournal.construire(tournee, journal.lignesCourantes()).saisies, "0.0.0-second", lendemain, essences)
+            assertEquals(tournee.plants, LecteurTournee.lire(sortie).plants, "plants inchangés, positions comprises")
+            return Contenu.de(sortie)
+        }
+
+        assertEquals(passage(sans, "sans.gpkg"), passage(avec, "avec.gpkg"))
     }
 
     @Test

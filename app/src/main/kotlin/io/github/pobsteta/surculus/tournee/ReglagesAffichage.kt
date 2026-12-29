@@ -42,7 +42,13 @@ class ReglagesAffichage(private val magasin: MagasinAffichage) {
         get() = ChoixTheme.depuis(magasin.lireTexte(CLE_THEME))
         set(v) = magasin.ecrireTexte(CLE_THEME, v.name)
 
+    /** Vue en colonnes de l'accueil (mission 392). Pas la clé `vue_kanban`, reste d'avant la 050, ignoré exprès. */
+    var modeColonnes: Boolean
+        get() = magasin.lireBooleen(CLE_COLONNES, false)
+        set(v) = magasin.ecrireBooleen(CLE_COLONNES, v)
+
     private companion object {
+        const val CLE_COLONNES = "vue_colonnes"
         const val CLE_PLEIN_ECRAN = "plein_ecran"
         const val CLE_THEME = "theme"
     }
